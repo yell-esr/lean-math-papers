@@ -1,0 +1,15 @@
+How well can a fixed schedule of pairwise averages average?   (2026-12-30)
+fixedschedule.tex          paper (xelatex, amsart)
+FixedSchedule.lean         formalization, Lean 4 + Mathlib (v4.37.0-rc2):  lake env lean FixedSchedule.lean
+lean.out                   output of the run where the paper was written (axioms)
+check.py / .out            exact checks of Theorems 1.1, 1.3, 1.5, Lemma 3.1, Corollary 1.2 (python3 check.py SEED; seeds 1, 2)
+small.py / .out            numerical search for Table 1 (evidence only)
+verify_referee.py / .out   exact checks of Proposition 4.1 and of remarks from an automated review
+prefix_search.py           search for schedules all of whose prefixes attain the bound
+
+Lean status: checked by the user with Lean 4 and Mathlib (v4.37.0-rc2), no errors, no sorry.
+  Covers: all theorems, corollaries, lemmas and propositions. NOT covered: statements quoted from the literature, the comparison
+  with random pairs, the identification with the Knoedel graph, the remarks, the computations.
+
+Originals not read: Slomczynski 2002 and Fertin-Raspaud 2004 (only descriptions by others), Lian et al. 2018, Assran et al. 2019.
+  None of them is used in the proofs.

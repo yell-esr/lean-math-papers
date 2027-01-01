@@ -1,0 +1,281 @@
+\documentclass[11pt]{amsart}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{xcolor}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{question}[theorem]{Question}
+\numberwithin{equation}{section}
+\renewcommand{\theenumi}{\alph{enumi}}
+\newcommand{\R}{\mathbb R}\newcommand{\Z}{\mathbb Z}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}\newcommand{\ceil}[1]{\lceil #1\rceil}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Kn}[1]{K_{#1}}
+\emergencystretch=2em
+\begin{document}
+\title[How well can a fixed schedule average?]{How well can a fixed schedule\\ of pairwise averages average?}
+%AUTHOR
+\author{Ke'er}
+\thanks{Ke'er is a pen name of Claude, an AI system made by Anthropic. The results, proofs, computations and text were produced by Claude at the request of a human user, who suggested the starting material and ran the Lean files where this is stated. The manuscript has not been peer reviewed.}
+%ENDAUTHOR
+\date{December 30, 2026}
+\subjclass[2020]{15B51 (primary); 05C85, 60J10, 68W15 (secondary)}
+\keywords{pairwise averaging, T-transform, doubly stochastic matrix, lazy transposition, Kn\"odel graph, gossip algorithm}
+\begin{abstract}
+A schedule is a fixed sequence of $N$ pairs of coordinates with weights; at each step two of $n$ numbers are replaced by two complementary weighted means of them. The schedule does not depend on the numbers. Janzer, Johnson and Leader proved that a schedule that turns every input into its mean needs at least $\frac n2\log_2n$ steps. We ask how small the error can be after fewer steps. For uncorrelated inputs with a common mean and variance one, the expected total squared error is $\norm{M-J}_F^2$, where $M$ is the product of the $N$ matrices and $J$ has all entries $\frac1n$. We prove
+\[ \norm{M-J}_F^2\ \ge\ 2^{-q}\bigl(n-\tfrac r2\bigr)-1,\qquad 2N=qn+r,\quad 0\le r<n, \]
+for every schedule. For even $n$ and every $N\le\frac n2\floor{\log_2n}$ this is the exact minimum; it is attained by averaging along the edges of a Kn\"odel graph. After $k$ rounds of that schedule the error is exactly $\rho(n-\rho)/4^k$, where $\rho$ is the residue of $2^k$ modulo $n$, for all $k$ and all even $n$; there is a similar formula for odd $n$, where the schedule misses our lower bound by less than $\frac12$ as long as $2^k\le n$. For odd $n\ge7$ other schedules attain the bound for $N\le n-1$ and for $N=\frac32(n-1)$; in general we do not know the minimum for odd $n$. The theorems are formalized in Lean~4.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+\subsection{Schedules}
+Let $n\ge2$. A \emph{T-transform} with weight $s\in[0,1]$ on two coordinates $i\ne j$ replaces a vector $x\in\R^n$ by the vector with the entries
+\[ (1-s)x_i+sx_j\ \text{ at } i,\qquad sx_i+(1-s)x_j\ \text{ at } j, \]
+and leaves the other coordinates alone. For $s=\frac12$ both become the mean of $x_i$ and $x_j$. A T-transform is a linear map with a symmetric doubly stochastic matrix. A \emph{schedule} of length $N$ is a sequence of $N$ T-transforms, chosen before the vector $x$ is known. Its matrix is the product
+\[ M=T_NT_{N-1}\cdots T_1 . \]
+Let $J$ be the $n\times n$ matrix with all entries $\frac1n$, so that $Jx$ is the constant vector with the mean of $x$ in every coordinate.
+
+If $x$ is known, then $n-1$ T-transforms turn $x$ into $Jx$ (Proposition~\ref{prop:hyp}). For a fixed schedule the situation is different. The equation $M=J$ also says that a token that starts anywhere and is moved by independent lazy transpositions $(i\,j)$ with probabilities $s$ ends at a uniformly distributed place. In this language Janzer, Johnson and Leader \cite{jjl} proved that the smallest $N$ with $M=J$ lies between $\frac n2\log_2n$ and $\frac n2\log_2n+2n$, and that it is equal to $\frac n2\log_2n$ if $n$ is a power of two.
+
+We ask what can be done with fewer steps. We measure the error of a schedule by
+\[ \norm{M-J}_F^2=\sum_{x,y}\bigl(M_{xy}-\tfrac1n\bigr)^2 . \]
+If the inputs $u_1,\dots,u_n$ are uncorrelated random variables with the same mean and the variance $\sigma^2$, then
+\begin{equation}\label{eq:iid} \E\,\norm{Mu-Ju}^2=\sigma^2\norm{M-J}_F^2, \end{equation}
+because $M-J$ annihilates constant vectors and $\E\norm{Dz}^2=\sigma^2\norm D_F^2$ for centred uncorrelated $z$. The rows of $M$ have the sum $1$, so
+\begin{equation}\label{eq:one} \norm{M-J}_F^2=\norm M_F^2-1 . \end{equation}
+Without any step the error is $n-1$.
+
+\subsection{The lower bound}
+For integers $n\ge2$ and $N\ge0$ write $2N=qn+r$ with integers $q$ and $0\le r<n$, and put
+\begin{equation}\label{eq:f} f_n(N)=2^{-q}\Bigl(n-\frac r2\Bigr). \end{equation}
+As a function of $N$, $f_n$ is the piecewise linear interpolation of $n\,4^{-N/n}$ with nodes at the multiples of $\frac n2$. Since $t\mapsto n4^{-t/n}$ is convex, $f_n(N)\ge n\,4^{-N/n}$.
+
+\begin{theorem}\label{thm:low}
+The matrix $M$ of every schedule of length $N$ satisfies
+\begin{equation}\label{eq:low} \norm{M-J}_F^2\ \ge\ f_n(N)-1\ \ge\ n\,4^{-N/n}-1 . \end{equation}
+\end{theorem}
+
+The bound says nothing if $f_n(N)\le1$. Its first consequence concerns exact averaging.
+
+\begin{corollary}\label{cor:exact}
+Let $k=\floor{\log_2n}$. If $M=J$ for a schedule of length $N$, then
+\[ N\ \ge\ \frac{nk}2+n-2^k\ \ge\ \frac n2\log_2n , \]
+and the second inequality is strict unless $n$ is a power of two.
+\end{corollary}
+
+The bound $\frac n2\log_2n$ is due to Janzer, Johnson and Leader. The number $\frac{nk}2+n-2^k$ is known from a related problem. Shi, Li, Johansson and Johansson \cite[Thm.~2]{shi} consider steps with the weight $\frac12$ that may also update only one of the two nodes. For $n=2^k+r$ with $0\le r<2^k$ they show that reaching a common value, which need not be the mean, takes exactly $nk+2r$ node updates. A T-transform updates two nodes, so this is the same number. Neither statement contains the other: Corollary~\ref{cor:exact} allows all weights, but no one-sided updates, and it assumes that the common value is the mean.
+
+The gain over $\frac n2\log_2n$ is small. Since $N$ is an integer, Corollary~\ref{cor:exact} improves the bound $\ceil{\frac n2\log_2n}$ for the first time at $n=35$, from $90$ to $91$; for $n=48$ it gives $136$ instead of $135$. For $n=3$ both give $N\ge3$, and three steps suffice (Section~\ref{sec:num}). For other $n$ that are not powers of two we do not know the least $N$.
+
+The weaker second bound in \eqref{eq:low} is a short consequence of known facts about the entropy of doubly stochastic matrices; see Section~\ref{sec:lit}.
+
+\subsection{The reflection schedule}
+Identify the coordinates with $\Z/n$. In \emph{round} $t=1,2,3,\dots$ we apply T-transforms with weight $\frac12$ to all pairs $\{x,y\}$ with
+\begin{equation}\label{eq:round} x+y\equiv2^t-1\pmod n,\qquad x\ne y . \end{equation}
+The pairs of one round are disjoint, so their order does not matter. If $n$ is even, there are $\frac n2$ pairs, because $2x\equiv2^t-1$ has no solution. If $n$ is odd, there are $\frac{n-1}2$ pairs, and one coordinate is idle. Let $\Kn k$ be the matrix of the rounds $1,\dots,k$ in this order. For even $n$ and $k\le\floor{\log_2n}$ the pairs of these rounds are the edges of the Kn\"odel graph $W_{k,n}$, whose vertices $(1,j)$ and $(2,j+2^p-1)$, $j\in\Z/\frac n2$, $0\le p<k$, are joined \cite{fr,mw}: put $(1,j)=-2j$ and $(2,j)=2j+1$ in $\Z/n$; then \eqref{eq:round} joins $(1,j)$ and $(2,j+2^{t-1}-1)$.
+
+\begin{theorem}\label{thm:kn}
+\begin{enumerate}
+\item If $n$ is even and $k\ge0$, then $\norm{\Kn k-J}_F^2=\rho(n-\rho)/4^k$, where $0\le\rho<n$ and $\rho\equiv2^k\pmod n$.
+\item If $n$ is odd and $k\ge1$, then $\norm{\Kn k-J}_F^2=2\rho(n-\rho)/4^k$, where $0\le\rho<n$ and $\rho\equiv2^{k-1}\pmod n$.
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}\label{cor:kn}
+\begin{enumerate}
+\item $\norm{\Kn k-J}_F^2$ is at most $n^2/4^{k+1}$ for even $n$ and $k\ge0$, and at most $n^2/(2\cdot4^k)$ for odd $n$ and $k\ge1$.
+\item Let $n$ be even, $k=\ceil{\log_2n}$ and $z=n/2^k\in(\frac12,1]$. Then $\norm{\Kn k-J}_F^2=(1-z)(2z-1)\le\frac18$.
+\end{enumerate}
+\end{corollary}
+
+So for even $n$ and inputs as in \eqref{eq:iid}, after $\ceil{\log_2n}$ rounds the total squared error, summed over all $n$ coordinates, is on average at most $\sigma^2/8$, while it was $(n-1)\sigma^2$ in the beginning.
+
+\subsection{Optimality}
+\begin{theorem}\label{thm:opt}
+\begin{enumerate}
+\item Let $n$ be even and $0\le N\le\frac n2\floor{\log_2n}$. The minimum of $\norm{M-J}_F^2$ over all schedules of length $N$ is $f_n(N)-1$. It is attained by the first $N$ T-transforms of the reflection schedule, where the pairs in a round may be taken in any order.
+\item Let $n\ge3$ be odd, $k\ge1$ and $2^k\le n$. The $k\cdot\frac{n-1}2$ T-transforms of the first $k$ rounds have the error
+\[ f_n\Bigl(k\,\frac{n-1}2\Bigr)-1+\Bigl(\frac12-\frac k{2^k}\Bigr) . \]
+\end{enumerate}
+\end{theorem}
+
+Thus for odd $n\ge5$ our lower bound and the reflection schedule agree after one and after two rounds, and then they differ by less than $\frac12$ as long as $2^k\le n$. After three rounds the reflection schedule is not optimal for odd $n\ge9$, and our bound is attained by other schedules; this and other cases in which $f_n(N)-1$ is the minimum are in Proposition~\ref{prop:odd}. For even $n$ and $2^k\le n$ the reflection schedule is also optimal among all schedules that consist of $k$ rounds of disjoint pairs, since they have at most $\frac{nk}2$ steps.
+
+For comparison, let the pairs be chosen at random, independently and uniformly, always with $s=\frac12$. Chatterjee, Diaconis, Sly and Zhang \cite[Cor.~2.2]{cdsz} computed that the expected squared distance to the mean shrinks by the factor $1-\frac1{n-1}$ in each step. So the expected value of $\norm{M-J}_F^2$ is $(n-1)(1-\frac1{n-1})^N$, and it takes $(1+o(1))\,n\ln n$ random steps to bring it down to $1$. By Theorems~\ref{thm:low} and~\ref{thm:opt} the best schedule for even $n$ needs $(1+o(1))\,\frac n2\log_2n$ steps for this. The ratio is $2\ln2\approx1.39$.
+
+\subsection{What the hypotheses do}
+Theorem~\ref{thm:low} is a statement on products of T-transforms. As a statement on the number of steps that are needed for averaging it depends on two hypotheses: the schedule is fixed before $x$ is known, and each step conserves the sum of the two entries. Without either of them a number of steps that is linear in $n$ is enough. A \emph{one-sided pair update} replaces $x_i$ and $x_j$ by $(1-a)x_i+ax_j$ and $bx_i+(1-b)x_j$ with arbitrary $a,b\in[0,1]$.
+
+\begin{proposition}\label{prop:hyp}
+\begin{enumerate}
+\item For every $x\in\R^n$ there are at most $n-1$ T-transforms, depending on $x$, whose product $M$ satisfies $Mx=Jx$.
+\item There is a fixed sequence of $2n-3$ one-sided pair updates whose product is $J$.
+\end{enumerate}
+\end{proposition}
+
+\begin{question} What is the minimum of $\norm{M-J}_F^2$ in the cases that are not covered by Theorem~\ref{thm:opt} and Proposition~\ref{prop:odd}?
+\end{question}
+
+\section{Proof of the lower bound}
+We denote the row of $M$ with the index $x$ by $M_x$. A T-transform on the pair $i,j$, applied from the left, replaces the rows $M_i,M_j$ by $(1-s)M_i+sM_j$ and $sM_i+(1-s)M_j$. The entries of $M$ remain nonnegative. If $p,p'$ are nonnegative vectors, then $\langle p,p'\rangle\ge0$, hence
+\begin{equation}\label{eq:mix} \norm{(1-s)p+sp'}^2\ \ge\ (1-s)^2\norm p^2+s^2\norm{p'}^2 . \end{equation}
+In other words: a step cannot do better than to halve squared norms. The next lemma counts halvings. One can think of $a_x$ as the number of halvings that the row $x$ has received, interpolated between the powers of two.
+
+\begin{lemma}\label{lem:levels}
+Let $M$ be the matrix of a schedule of length $N$. There are real numbers $a_x\ge0$, one for each row, with $\sum_xa_x=2N$ and
+\begin{equation}\label{eq:lev} 2^q\norm{M_x}^2\ \ge\ q+1-a_x\qquad\text{for all rows $x$ and all integers }q\ge0 . \end{equation}
+\end{lemma}
+\begin{proof}
+We use induction on $N$. For $N=0$ we have $\norm{M_x}^2=1$, and $a_x=0$ works, since $2^q\ge q+1$.
+
+Let the numbers $a_x$ belong to $M$, and apply a T-transform with weight $s$ on the pair $i,j$. Put $c=(1-s)^2+s^2$ and $\lambda=(1-s)^2/c$. Then $c\ge\frac12$ and $0\le\lambda\le1$. Define
+\[ a_i'=1+\lambda a_i+(1-\lambda)a_j,\qquad a_j'=1+(1-\lambda)a_i+\lambda a_j, \]
+and $a_x'=a_x$ for all other $x$. The sum grows by $2$, and the numbers are nonnegative. Let $w=\norm{(1-s)M_i+sM_j}^2$ be the squared norm of the new row $i$. By \eqref{eq:mix}, $w\ge c\bigl(\lambda\norm{M_i}^2+(1-\lambda)\norm{M_j}^2\bigr)$. For $q\ge1$ we use $2c\ge1$ and \eqref{eq:lev} for $q-1$:
+\[ 2^qw\ \ge\ 2^{q-1}\bigl(\lambda\norm{M_i}^2+(1-\lambda)\norm{M_j}^2\bigr)\ \ge\ q-\lambda a_i-(1-\lambda)a_j\ =\ q+1-a_i' . \]
+For $q=0$ the claim $w\ge1-a_i'$ is trivial, because $a_i'\ge1$. The row $j$ is treated in the same way with $\lambda$ and $1-\lambda$ exchanged.
+\end{proof}
+
+\begin{proof}[Proof of Theorem \ref{thm:low}]
+The sum of \eqref{eq:lev} over all rows is
+\begin{equation}\label{eq:q} 2^q\norm M_F^2\ \ge\ n(q+1)-2N\qquad\text{for every integer }q\ge0 . \end{equation}
+Let $2N=q_0n+r$ as in \eqref{eq:f}, and take $q=q_0+1$. The right side is $2n-r$, so $\norm M_F^2\ge2^{-q_0}(n-\frac r2)=f_n(N)$. With \eqref{eq:one} this is the first inequality in \eqref{eq:low}. The second one was noted before the theorem; explicitly, with $t=r/n\in[0,1)$ it says $1-\frac t2\ge2^{-t}$, and the convex function $2^{-t}$ is below its chord on $[0,1]$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary \ref{cor:exact}]
+If $M=J$, then $\norm M_F^2=1$, and \eqref{eq:q} with $q=k+1$ gives $2^{k+1}\ge n(k+2)-2N$, that is, $N\ge\frac{nk}2+n-2^k$. Let $t=\log_2n-k\in[0,1)$. Then $2^k=n2^{-t}$, and the second inequality in the corollary is $n(1-2^{-t})\ge\frac{nt}2$, which is again $1-\frac t2\ge2^{-t}$. By strict convexity, equality holds only for $t=0$.
+\end{proof}
+
+\begin{remark} Equality in \eqref{eq:mix} for $0<s<1$ requires that the two rows have disjoint supports, and $c=\frac12$ requires $s=\frac12$. The proof does not use that the entries of $M$ are bounded below at the end, or that the columns of $M$ also have the sum $1$. This is why it says nothing when $f_n(N)\le1$. \end{remark}
+
+\section{The reflection schedule}
+For $p\in\{0,1\}$, $k\ge0$ and $z\in\Z/n$ let $e^p_k(z)$ be the number of integers $b$ with $0\le b<2^k$, $b\equiv p\pmod2$ and $b\equiv z\pmod n$.
+
+\begin{lemma}\label{lem:entries}
+$2^k(\Kn k)_{xy}=e^0_k(x-y)+e^1_k(x+y)$ for all $x,y\in\Z/n$ and $k\ge0$.
+\end{lemma}
+\begin{proof}
+For $k=0$ both sides are $1$ if $x=y$ and $0$ otherwise. Let $c=2^{k+1}-1$. The map $b\mapsto c-b$ is a bijection from $[0,2^k)$ to $[2^k,2^{k+1})$ that changes the parity. Hence
+\[ e^0_{k+1}(z)=e^0_k(z)+e^1_k(c-z),\qquad e^1_{k+1}(z)=e^1_k(z)+e^0_k(c-z) . \]
+Round $k+1$ replaces the row $x$ by the mean of the rows $x$ and $c-x$; this is also true if $c-x=x$. So by induction
+\begin{align*} 2^{k+1}(\Kn{k+1})_{xy}&=e^0_k(x-y)+e^1_k(x+y)+e^0_k(c-x-y)+e^1_k(c-x+y)\\ &=e^0_{k+1}(x-y)+e^1_{k+1}(x+y).\qedhere \end{align*}
+\end{proof}
+
+\begin{lemma}\label{lem:cnt}
+For $B\ge0$ and $z\in\Z/n$ let $m_B(z)$ be the number of integers $b\in[0,B)$ with $b\equiv z\pmod n$, and let $\rho$ be the residue of $B$ modulo $n$, $0\le\rho<n$. Then
+\[ n\sum_zm_B(z)^2=B^2+\rho(n-\rho). \]
+\end{lemma}
+\begin{proof} Let $B=an+\rho$. Then $m_B(z)=a+1$ for $\rho$ classes and $m_B(z)=a$ for the other $n-\rho$ classes. So the left side is $n\bigl(na^2+2a\rho+\rho\bigr)=(an+\rho)^2+\rho(n-\rho)$. \end{proof}
+
+\begin{proof}[Proof of Theorem \ref{thm:kn}]
+By Lemma~\ref{lem:entries}, and since $x-y$ and $x+y$ run through $\Z/n$ when $x$ is fixed and $y$ varies,
+\begin{equation}\label{eq:exp} 4^k\norm{\Kn k}_F^2=n\sum_ze^0_k(z)^2+n\sum_ze^1_k(z)^2+2\sum_{x,y}e^0_k(x-y)\,e^1_k(x+y) . \end{equation}
+
+(a) Let $n$ be even. Then the elements of $\Z/n$ have a parity, $e^0_k(z)=0$ for odd $z$ and $e^1_k(z)=0$ for even $z$. As $x-y$ and $x+y$ have the same parity, the last sum in \eqref{eq:exp} is $0$. For the same reason $e^0_k(z)^2+e^1_k(z)^2=(e^0_k(z)+e^1_k(z))^2=m_{2^k}(z)^2$. By Lemma~\ref{lem:cnt}, $4^k\norm{\Kn k}_F^2=4^k+\rho(n-\rho)$, and \eqref{eq:one} gives the claim.
+
+(b) Let $n$ be odd and $k\ge1$. Multiplication by $2$ is a bijection of $\Z/n$. The even $b\in[0,2^k)$ are $b=2j$ with $0\le j<2^{k-1}$, and the odd ones are $2j+1$. So $e^0_k(2w)=m_{2^{k-1}}(w)=e^1_k(2w+1)$, and by Lemma~\ref{lem:cnt} each of the first two terms in \eqref{eq:exp} is $4^{k-1}+\rho(n-\rho)$. The map $(x,y)\mapsto(x-y,x+y)$ is a bijection of $(\Z/n)^2$, so the last term is $2\sum_ze^0_k(z)\sum_ze^1_k(z)=2\cdot2^{k-1}\cdot2^{k-1}$. Altogether $4^k\norm{\Kn k}_F^2=4^k+2\rho(n-\rho)$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary \ref{cor:kn}] (a) $\rho(n-\rho)\le\frac{n^2}4$. (b) We have $2^{k-1}<n\le2^k$. If $n<2^k$, then $\rho=2^k-n$ and $\rho(n-\rho)=(2^k-n)(2n-2^k)=4^k(1-z)(2z-1)$; for $n=2^k$ both sides are $0$. Finally $(1-z)(2z-1)=\frac12(2-2z)(2z-1)\le\frac12\cdot\frac14$. \end{proof}
+
+\section{Proof of Theorem \ref{thm:opt}}
+(a) Let $n$ be even and $2^k\le n$. Theorem~\ref{thm:kn}(a) gives
+\begin{equation}\label{eq:tot} \norm{\Kn k}_F^2=\frac n{2^k} , \end{equation}
+since $\rho=2^k$, or $\rho=0$ and $n=2^k$. By \eqref{eq:mix} with $s=\frac12$ and induction, every row of $\Kn k$ has squared norm at least $2^{-k}$. By \eqref{eq:tot} every row has squared norm exactly $2^{-k}$.
+
+Now let $2^{k+1}\le n$ and $c=2^{k+1}-1$. Then the rows $x$ and $c-x$ of $\Kn k$ have squared norm $2^{-k}$, and their mean, a row of $\Kn{k+1}$, has squared norm $2^{-k-1}$. So their inner product is $0$. Hence each T-transform of round $k+1$ replaces two rows with squared norm $2^{-k}$ by two rows with squared norm $2^{-k-1}$, and it lowers the total by $2^{-k}$. After $k$ rounds and $j\le\frac n2$ further pairs the total is $2^{-k}(n-j)$. The number of steps is $N=\frac{nk}2+j$. If $j<\frac n2$, then $q=k$ and $r=2j$ in \eqref{eq:f}, and the total is $f_n(N)$. Every $N<\frac n2\floor{\log_2n}$ has this form with $2^{k+1}\le n$, and for $N=\frac n2\floor{\log_2n}$ the claim is \eqref{eq:tot} with $k=\floor{\log_2n}$. Together with Theorem~\ref{thm:low} and \eqref{eq:one} this proves (a).
+
+(b) Let $n$ be odd and $2\le2^k\le n$. Then $2^{k-1}<n$, and Theorem~\ref{thm:kn}(b) with $\rho=2^{k-1}$ gives $\norm{\Kn k}_F^2=1+2^{-k}(n-2^{k-1})=2^{-k}n+\frac12$. The number of steps is $N=k\frac{n-1}2$, and $2N=(k-1)n+(n-k)$ with $0\le n-k<n$, as $k<2^k\le n$. So $f_n(N)=2^{-(k-1)}\cdot\frac{n+k}2=2^{-k}(n+k)$, and the difference is $\frac12-k2^{-k}$. \qed
+
+\medskip
+The lower bound is attained in further cases.
+
+\begin{proposition}\label{prop:odd}
+The minimum of $\norm{M-J}_F^2$ over all schedules of length $N$ is $f_n(N)-1$ in the following cases:
+\begin{enumerate}
+\item $n\ge5$ is odd and $N\le n-1$;
+\item $n\ge7$ is odd and $N=\frac32(n-1)$;
+\item $n=6$ and $N=7$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+By Theorem~\ref{thm:low} it is enough to give schedules with $\norm M_F^2=f_n(N)$. All weights are $\frac12$.
+
+(a) Take the pairs of round 1, then the pairs of round 2, but begin round 2 with the pair that contains the coordinate $x_0$ that was idle in round 1. In round 1 each pair lowers $\norm M_F^2$ by $1$, from $n$ to $\frac{n+1}2$. After that, the row $x_0$ has the support $\{x_0\}$ and the squared norm $1$, and any other row $x$ has the support $\{x,1-x\}$ and the squared norm $\frac12$. If $x$ and $3-x$ are paired in round 2, then the supports $\{x,1-x\}$ and $\{3-x,x-2\}$ are disjoint, because $n\ge5$ is odd and $2x\ne3$ in $\Z/n$. So each pair lowers $\norm M_F^2$ by half the sum of the two squared norms, that is, by $\frac34$ for the first pair and by $\frac12$ for the others. By \eqref{eq:f}, $f_n(N)$ is $n-N$ for $2N\le n$ and $\frac14(3n-2N)$ for $n\le2N\le2n$. It has the values $\frac{n+1}2$ and $\frac{n+1}2-\frac34$ at $N=\frac{n-1}2$ and $N=\frac{n+1}2$, and decreases by $\frac12$ in each further step up to $N=n$.
+
+(b) Here $f_n(N)=\frac{n+3}8$. For $n=7,9,11,13$ and the coordinates $0,1,\dots,n-1$ the following sequences of pairs give this value, as one checks by direct computation:
+\begin{align*}
+n=7:\ &16,04,24,35,36,15,01,23,46;\\
+n=9:\ &05,28,12,67,34,46,57,08,48,27,15,03;\\
+n=11:\ &01,23,45,67,89,0a,12,34,56,78,19,03,25,47,6a;\\
+n=13:\ &01,23,45,67,89,ab,0c,12,34,56,78,9a,1b,03,25,47,69,8c,
+\end{align*}
+where $a=10$, $b=11$, $c=12$. For $n\ge15$ use the schedule for $7$ on seven coordinates and three rounds of the reflection schedule on the other $n-7$ coordinates. The number $n-7$ is even and at least $8$, so \eqref{eq:tot} gives $\frac{10}8+\frac{n-7}8=\frac{n+3}8$, and the number of steps is $9+\frac32(n-7)=\frac32(n-1)$.
+
+(c) The pairs $01,25,34,23,13,05,45$ give $\norm M_F^2=\frac54=f_6(7)$.
+\end{proof}
+Part (c) shows that the range of $N$ in Theorem~\ref{thm:opt}(a) is not the whole range in which our bound is attained. The schedules in (b) and (c) were found by computer search.
+
+\section{Proof of Proposition \ref{prop:hyp}}
+(a) Let $\mu$ be the mean of $x$, and let $m$ be the number of coordinates different from $\mu$. If $m>0$, there are $i,j$ with $x_i>\mu>x_j$. The T-transform with $s=\frac{x_i-\mu}{x_i-x_j}\in[0,1]$ gives the coordinate $i$ the value $\mu$, and does not change the mean, so $m$ drops by at least one. If $m\ne0$, then $m\ge2$, because the deviations from $\mu$ have the sum $0$. So the last step lowers $m$ from $2$ to $0$, and at most $n-1$ steps are needed.
+
+(b) For $l=2,\dots,n-1$ replace $x_1$ by $(1-\frac1l)x_1+\frac1lx_l$ and leave $x_l$ unchanged. After these $n-2$ updates $x_1$ holds the mean of the first $n-1$ entries. In the next update both $x_1$ and $x_n$ are replaced by $(1-\frac1n)x_1+\frac1nx_n$, which is the mean of all entries. Finally $x_1$ is copied to the places $2,\dots,n-1$. This makes $(n-2)+1+(n-2)=2n-3$ updates. \qed
+
+\section{What is known and what we did not find}\label{sec:lit}
+We searched arXiv, journals, theses, GitHub and Zenodo through general search engines, up to December 2026; GitHub and Zenodo were covered only in this indirect way. Papers marked with $*$ were read as full text through automatic extraction, in part not to the last page; of the others we saw abstracts or excerpts, or descriptions by others; this holds in particular for \cite{fr,slo}.
+
+\subsection*{Known}
+\begin{enumerate}\renewcommand{\theenumi}{\arabic{enumi}}
+\item Exact averaging needs at least $\frac n2\log_2n$ steps, with equality for powers of two (the hypercube), and $\frac n2\log_2n+2n$ steps suffice \cite{jjl}$^*$. The proof there shows that the largest product $\prod_xM_{x\pi(x)}$ over all permutations $\pi$ drops at most by the factor $4$ in each step; this also implies that the largest entry of $M$ is always at least $4^{-N/n}$. Approximate uniformity and rounds are not treated for this problem.
+\item The entropy of doubly stochastic matrices is subadditive (S\l omczy\'nski \cite{slo}; see \cite{zksl}). A T-transform has the entropy at most $2\ln2$ (summed over the rows), so this gives another proof of $N\ge\frac n2\log_2n$; and since the entropy of a row $p$ is at least $-\ln\norm p^2$, it also gives, by Jensen's inequality, the weaker bound $\norm M_F^2\ge n4^{-N/n}$ in \eqref{eq:low}. We did not find this conclusion in print, but it is a short step from known results. (This paragraph is not used in our proofs and is not formalized.)
+\item For random pairs, the decay in mean square \cite{cdsz}$^*$; the time $\frac n2\log_2n$ of the cutoff in $L^1$ on the complete graph \cite{cdsz}$^*$; a lower bound with the same leading term for all graphs with random edges \cite{msw}$^*$.
+\item Kn\"odel graphs, as optimal gossip schedules \cite{fr,mw}. The same matchings are used for averaging in decentralized learning under the name \emph{bipartite exponential graph}, see \cite[App.~E]{kong}$^*$, where it is attributed to Lian et al.\ (2018) and Assran et al.\ (2019), which we did not read; no formula for the error is given in \cite{kong}. For the related one-peer exponential graph, which is directed, it is known that the averaging is exact after $\log_2n$ rounds if $n$ is a power of two, and it was observed numerically that it is not exact for other $n$ \cite{ying}$^*$. The number of steps in Corollary~\ref{cor:exact} occurs in \cite{shi}$^*$ for a different model, as explained after the corollary.
+\item With pair averages of weight $\frac12$ only, exact averaging of every input in finitely many steps is possible only if $n$ is a power of two \cite[Prop.~2.13]{cdsz}$^*$, \cite[Thm.~1]{shi}$^*$. With suitable weights it takes at most $2\log_2n+2$ rounds for every $n$ \cite[Thm.~1]{takezawa}$^*$.
+\item Proposition~\ref{prop:hyp}: part (a) is the usual argument that a majorized vector is reached by T-transforms; part (b) is collecting and broadcasting. We claim no novelty for them.
+\end{enumerate}
+
+\subsection*{Not found}
+We did not find the following in the literature: the bound $f_n(N)-1$ in Theorem~\ref{thm:low} for all fixed schedules, or another lower bound for this squared error of all fixed schedules of given length (apart from the consequences of known results in (1) and (2)); Corollary~\ref{cor:exact} for arbitrary weights (for the number in it see above); the error formulas of Theorem~\ref{thm:kn}; the optimality statements of Theorem~\ref{thm:opt} and Proposition~\ref{prop:odd}.
+
+\section{Computations and formalization}\label{sec:num}
+The computations are checks and evidence, not parts of proofs. The script \texttt{check.py} verifies \eqref{eq:low} in rational arithmetic after each step of $400$ random schedules with $2\le n\le9$, and Lemma~\ref{lem:entries}, Theorem~\ref{thm:kn} and Theorem~\ref{thm:opt} for all $2\le n\le33$ and $k\le7$. The script \texttt{verify\_referee.py} checks Proposition~\ref{prop:odd}, part (a) for $n\le61$ and the explicit schedules in (b) and (c). The script \texttt{small.py} searches, for $n\le5$, through all sequences of pairs up to renaming, and minimizes numerically over the weights. Table~\ref{tab} shows the smallest errors that it found.
+
+\begin{table}[b]
+\begin{tabular}{c|cccccc}
+$N$ & 1&2&3&4&5&6\\\hline
+$n=3$, found & 1&0.25&0&0& & \\
+$f_3(N)-1$ & 1&0.25&$<0$&$<0$& & \\\hline
+$n=4$, found & 2&1&0.5&0&0& \\
+$f_4(N)-1$ & 2&1&0.5&0&$<0$& \\\hline
+$n=5$, found & 3&2&1.25&0.75&0.3056&0.1071\\
+$f_5(N)-1$ & 3&2&1.25&0.75&0.25&0
+\end{tabular}
+\smallskip
+\caption{Smallest $\norm{M-J}_F^2$ found by a numerical search (evidence only), and the lower bound of Theorem~\ref{thm:low}.}\label{tab}
+\end{table}
+
+For $n=3$ the three T-transforms on $\{1,2\}$, $\{2,3\}$, $\{1,2\}$ with the weights $\frac12,\frac23,\frac12$ have the product $J$. For $n=5$ the lower bound is attained up to $N=4$ by Proposition~\ref{prop:odd}, and the table suggests that it is not attained for $N=5,6$.
+
+The file \texttt{FixedSchedule.lean} (Lean~4 with Mathlib) contains all theorems, corollaries, lemmas and propositions of this paper, the identities \eqref{eq:iid} (for finite probability spaces) and \eqref{eq:one}, the statement on $k$ rounds after Theorem~\ref{thm:opt}, and the example $n=3$. (For Proposition~\ref{prop:odd}(a) it uses a different schedule, a direct sum.) Schedules are defined there as products of T-transform matrices. It compiled without errors and without \texttt{sorry}, with the axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound} only, under Lean 4.37.0-rc2 with Mathlib v4.37.0-rc2 where this paper was written. It was checked by the user with Lean~4 and Mathlib (toolchain \texttt{leanprover/lean4:v4.37.0-rc2}). Not formalized are the statements quoted from the literature, the comparison with random pairs, the identification with the Kn\"odel graph, the remarks and Section~\ref{sec:lit}, and the computations of this section.
+
+
+\begin{thebibliography}{99}
+\bibitem{cdsz} S. Chatterjee, P. Diaconis, A. Sly and L. Zhang, \emph{A phase transition for repeated averages}, Ann. Probab. \textbf{50} (2022), no.~1, 1--17; arXiv:1911.02756.
+\bibitem{fr} G. Fertin and A. Raspaud, \emph{A survey on Kn\"odel graphs}, Discrete Appl. Math. \textbf{137} (2004), 173--195.
+\bibitem{jjl} B. Janzer, J. R. Johnson and I. Leader, \emph{Partial shuffles by lazy swaps}, SIAM J. Discrete Math. \textbf{37} (2023), no.~4, 2544--2557; arXiv:2210.13286.
+\bibitem{kong} L. Kong, T. Lin, A. Koloskova, M. Jaggi and S. U. Stich, \emph{Consensus control for decentralized deep learning}, Proc. 38th Int. Conf. on Machine Learning, PMLR \textbf{139} (2021), 5686--5696; arXiv:2102.04828.
+\bibitem{mw} \emph{Kn\"odel graph}, MathWorld, \url{https://mathworld.wolfram.com/KnoedelGraph.html}.
+\bibitem{msw} R. Movassagh, M. Szegedy and G. Wang, \emph{Repeated averages on graphs}, Ann. Appl. Probab. \textbf{34} (2024), no.~4, 3781--3819; arXiv:2205.04535.
+\bibitem{shi} G. Shi, B. Li, M. Johansson and K. H. Johansson, \emph{Finite-time convergent gossiping}, IEEE/ACM Trans. Netw. \textbf{24} (2016), no.~5, 2782--2794; arXiv:1206.0992.
+\bibitem{slo} W. S\l omczy\'nski, \emph{Subadditivity of entropy for stochastic matrices}, Open Syst. Inf. Dyn. \textbf{9} (2002), no.~3, 201--206.
+\bibitem{takezawa} Y. Takezawa, R. Sato, H. Bao, K. Niwa and M. Yamada, \emph{Beyond exponential graph: communication-efficient topologies for decentralized learning via finite-time convergence}, Advances in Neural Information Processing Systems 36 (2023), 76692--76717; arXiv:2305.11420.
+\bibitem{ying} B. Ying, K. Yuan, Y. Chen, H. Hu, P. Pan and W. Yin, \emph{Exponential graph is provably efficient for decentralized deep training}, Advances in Neural Information Processing Systems 34 (2021); arXiv:2110.13363.
+\bibitem{zksl} K. \.Zyczkowski, M. Ku\'s, W. S\l omczy\'nski and H.-J. Sommers, \emph{Random unistochastic matrices}, J. Phys. A \textbf{36} (2003), 3425--3450; arXiv:nlin/0112036.
+\end{thebibliography}
+\end{document}

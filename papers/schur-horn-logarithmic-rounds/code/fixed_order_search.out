@@ -1,0 +1,8 @@
+earlier runs: ./split n 20000 12 1 for n=2..6; ./split 7 1000 12 2; ./split 8 200 12 3: all bad=0
+runs (args n N R seed): 8 1500 9 11 | 8 1500 3 12 | 7 6000 6 13 | 6 60000 8 14 | 5 100000 9 15 | 4 200000 12 16
+n=8 bad=0
+n=8 bad=0
+n=7 bad=0
+n=6 bad=0
+n=5 bad=0
+n=4 bad=0

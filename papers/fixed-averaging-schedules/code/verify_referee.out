@@ -1,0 +1,7 @@
+odd 7 9 9 5/4 5/4 prefixes tight: False
+odd 9 12 12 3/2 3/2 prefixes tight: False
+odd 11 15 15 7/4 7/4 prefixes tight: False
+odd 13 18 18 2 2 prefixes tight: False
+even 6 7 5/4 5/4
+odd n, N<=n-1 tight: True
+first n where the ceiling improves on ceil((n/2)log2 n): [35, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47]

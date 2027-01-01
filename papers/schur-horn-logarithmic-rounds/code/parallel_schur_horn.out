@@ -1,0 +1,4 @@
+T-transforms, exact arithmetic: 4920 pairs, all within ceil(log2 n) rounds and n-1 transforms
+matrices: 600 constant-diagonal cases plus as many/2 Schur-Horn cases, largest error 7.5e-14
+T-transforms, exact arithmetic: 4920 pairs, all within ceil(log2 n) rounds and n-1 transforms
+matrices: 600 constant-diagonal cases plus as many/2 Schur-Horn cases, largest error 5.7e-14

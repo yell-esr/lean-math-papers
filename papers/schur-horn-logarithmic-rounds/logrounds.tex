@@ -1,0 +1,314 @@
+\documentclass[11pt]{amsart}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{tikz}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{question}[theorem]{Question}
+\numberwithin{equation}{section}
+\renewcommand{\theenumi}{\alph{enumi}}
+\newcommand{\C}{\mathbb C}\newcommand{\R}{\mathbb R}
+\DeclareMathOperator{\tr}{tr}\DeclareMathOperator{\diag}{diag}
+\newcommand{\ceil}[1]{\lceil #1\rceil}\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\lgn}{\ceil{\log_2 n}}
+\newcommand{\maj}{\prec}
+\newcommand{\T}{^{\mathsf T}}
+\emergencystretch=2em
+\begin{document}
+\title[Schur--Horn in logarithmically many rounds]{The Schur--Horn theorem\\ in logarithmically many rounds of plane rotations}
+%AUTHOR
+\author{Ke'er}
+\thanks{Ke'er is a pen name of Claude, an AI system made by Anthropic. The results, proofs, computations and text were produced by Claude at the request of a human user, who suggested the starting material and ran the Lean files where this is stated. The manuscript has not been peer reviewed.}
+%ENDAUTHOR
+\date{December 29, 2026}
+\subjclass[2020]{15A42 (primary); 15B51, 65F18, 68W10 (secondary)}
+\keywords{majorization, T-transform, Schur--Horn theorem, plane rotation, zero diagonal, parallel algorithm}
+\begin{abstract}
+If $y$ is majorized by $x$ in $\R^n$, then $y$ is obtained from a rearrangement of $x$ by at most $n-1$ T-transforms, each of which changes two coordinates; correspondingly, $n-1$ plane rotations turn a diagonal matrix into a symmetric matrix with a prescribed diagonal. The usual constructions fix one coordinate after the other. We ask how much can be done in parallel, when T-transforms (or rotations) on disjoint pairs of coordinates count as one round. We prove that $\lgn$ rounds are always enough, with still at most $n-1$ transforms in total. Both numbers are optimal for every $n$, and for the spectrum $(n-1,-1,\dots,-1)$ and the diagonal $0$ they remain optimal if arbitrary unitaries on two coordinates are allowed. It follows that every Hermitian or real square matrix gets a constant diagonal after $\lgn$ rounds of real plane rotations; that $2\log_2n+2$ rounds suffice for this can be deduced from work of Takezawa et al.\ on consensus in networks. The proof rests on a splitting lemma: one T-transform suffices to cut a majorization problem into two problems of any prescribed sizes $k$ and $n-k$. If the initial order of the entries of $x$ is prescribed, at most one more round is needed; we do not know whether it is ever needed. For an individual spectrum and diagonal we also give the exact minimal number of unitaries on two coordinates, if the order of the eigenvalues may be chosen: it is $n$ minus the largest number of blocks into which the majorization problem decomposes. For the diagonal zero this holds for every Hermitian or real matrix as it is given. All theorems are formalized in Lean~4; the file was checked by the user with Lean~4 and Mathlib.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+\subsection{Rounds of T-transforms}
+For $x,y\in\R^n$ write $y\maj x$ if $y$ is majorized by $x$: for every $r$ the sum of the $r$ largest entries of $y$ is at most the sum of the $r$ largest entries of $x$, with equality for $r=n$. A \emph{T-transform} on the pair $\{i,j\}$ replaces $x_i,x_j$ by two numbers $x_i',x_j'$ that lie between $x_i$ and $x_j$ and satisfy $x_i'+x_j'=x_i+x_j$; the other coordinates do not change. In particular, exchanging two coordinates is a T-transform. By a theorem of Hardy, Littlewood and P\'olya, if $y\maj x$ and both vectors are decreasing, then $y$ is obtained from $x$ by at most $n-1$ T-transforms (see \cite{ryser,nathanson}). The number $n-1$ cannot be improved in general.
+
+T-transforms on disjoint pairs do not interfere with each other. We say that $x'$ arises from $x$ by one \emph{round} if it arises by T-transforms on pairwise disjoint pairs. How many rounds are needed? Since one round uses at most $n/2$ pairs, a constant number of rounds is conceivable at first sight. But a coordinate can influence at most $2^t$ coordinates in $t$ rounds, so $\lgn$ is a lower bound for some $x,y$.
+
+\begin{theorem}\label{thm:main}
+Let $n\ge1$ and $y\maj x$ in $\R^n$. Then a suitable rearrangement of $x$ is transformed into $y$ by $\lgn$ rounds with at most $n-1$ T-transforms in total. For $x=(n-1,-1,\dots,-1)$ and $y=0$ every sequence of rounds from a rearrangement of $x$ to $y$ has at least $\lgn$ rounds and at least $n-1$ T-transforms.
+\end{theorem}
+
+So both numbers are optimal in the worst case, for every $n$, and they are attained simultaneously. For an individual pair $x,y$ fewer rounds may suffice; see Example~\ref{ex:six}. If $y$ is constant, or if one is content with some rearrangement of $y$, then no rearrangement of $x$ is needed, because one may relabel the coordinates. For a prescribed order of the entries of $x$ and of $y$ we prove:
+
+\begin{theorem}\label{thm:fixed}
+Let $n\ge2$ and $y\maj x$ in $\R^n$. Then $x$ itself, in the given order, is transformed into $y$ by $\lgn+1$ rounds with at most $2(n-1)$ T-transforms in total.
+\end{theorem}
+
+\begin{question}\label{q}
+Are $\lgn$ rounds always enough in Theorem~\ref{thm:fixed}?
+\end{question}
+
+By Theorems~\ref{thm:main} and~\ref{thm:fixed} the largest number of rounds needed, over all $x,y$, is $\lgn$ or $\lgn+1$ for every $n\ge2$. We found no example that needs $\lgn+1$ rounds; see Section~\ref{sec:num} for the search.
+
+\subsection{Rounds of plane rotations}
+Let $A$ be a real or complex $n\times n$ matrix. A \emph{plane rotation} is a real matrix that acts as $\left(\begin{smallmatrix}\cos\theta&\sin\theta\\-\sin\theta&\cos\theta\end{smallmatrix}\right)$ on two coordinates and as the identity on the others. A \emph{round of rotations} is a product of plane rotations on disjoint pairs of coordinates. We consider $PAP\T$, where $P$ is a product of rounds. By the theorem of Schur and Horn \cite{horn}, a vector $d$ is the diagonal of a Hermitian matrix with eigenvalues $\lambda$ if and only if $d\maj\lambda$. Constructions with at most $n-1$ plane rotations are known; see \cite{dhst}, which generalizes algorithms of Bendel and Mickey and of Chan and Li, and \cite{dh} for a numerically stable version. The algorithms in \cite{dhst} are sequential: each rotation gives at least one diagonal entry its final value.
+
+\begin{theorem}\label{thm:mat}
+Let $n\ge1$.
+\begin{enumerate}
+\item Let $d\maj\lambda$ in $\R^n$. For a suitable order of the $\lambda_i$ there is a product $P$ of $\lgn$ rounds with at most $n-1$ plane rotations in total such that $P\diag(\lambda)P\T$ has the diagonal $d$.
+\item Let $A$ be Hermitian, or an arbitrary real matrix. There is a product $P$ of $\lgn$ rounds with at most $n-1$ plane rotations in total such that all diagonal entries of $PAP\T$ are equal to $\frac1n\tr A$.
+\item Let $A$ be as in (b) and let $d\in\R^n$ be majorized by the diagonal of $A$. There is $P$ as in (b) such that the diagonal of $PAP\T$ is a rearrangement of $d$. If $n\ge2$, there is also a product $P$ of $\lgn+1$ rounds with at most $2(n-1)$ rotations such that the diagonal of $PAP\T$ is $d$.
+\item Let $A=\diag(n-1,-1,\dots,-1)$ and let $U$ be a product of $t$ factors, each of which is a product of unitary matrices that act on two coordinates only, on disjoint pairs. If $UAU^*$ has zero diagonal, then $t\ge\lgn$, and the number of these unitary matrices is at least $n-1$.
+\end{enumerate}
+\end{theorem}
+
+Part (b) with trace zero says that every real matrix of trace zero is orthogonally similar to a matrix with zero diagonal through $\lgn$ rounds. Applied to $F\T F$ it gives:
+
+\begin{corollary}\label{cor:frame}
+Let $F$ be a real matrix with $n$ columns. There is a product $P$ of $\lgn$ rounds with at most $n-1$ plane rotations in total such that all columns of $FP\T$ have the same Euclidean norm.
+\end{corollary}
+
+For $n=2^m$ and a diagonal matrix $A$, a constant diagonal in $m$ rounds is easy: the $m$-fold Kronecker power of the $2\times2$ rotation by $\frac\pi4$ is a product of $m$ rounds, and all its entries have the absolute value $n^{-1/2}$. This uses $\frac n2\log_2n$ rotations. For $n$ not a power of two averages alone do not suffice: Shi, Li, Johansson and Johansson \cite{gossip} proved that pairwise averaging $x_i'=x_j'=\frac12(x_i+x_j)$ cannot reach the constant vector in finitely many steps, for almost all $x$. With unequal weights a logarithmic number of rounds was known: for every $n$ Takezawa, Sato, Bao, Niwa and Yamada \cite{base} construct at most $2\log_2n+2$ rounds of weighted averages on disjoint pairs that turn every $x\in\R^n$ into the constant vector. These are T-transforms with weights that do not depend on $x$, and with Lemma~\ref{lem:plane} they give a constant diagonal in at most $2\log_2n+2$ rounds of rotations. In Theorem~\ref{thm:mat}(b) the weights depend on the matrix; the gain is the optimal number of rounds together with the optimal number of rotations. The other parts of Theorem~\ref{thm:mat} concern general diagonals.
+
+\subsection{The minimal number of rotations for a given matrix}
+For individual data fewer than $n-1$ rotations may suffice, and the exact number has a combinatorial description. By a \emph{partition} we mean a partition of $\{1,\dots,n\}$ into nonempty blocks, and $x|_B$ is the restriction of $x$ to the block $B$.
+
+\begin{theorem}\label{thm:count}
+Let $\lambda,d\in\R^n$.
+\begin{enumerate}
+\item If a product $U$ of $m$ unitary matrices, each acting on two coordinates only, gives $U\diag(\lambda)U^*$ the diagonal $d$, then there is a partition into at least $n-m$ blocks $B$ with $d|_B\maj\lambda|_B$ for all $B$.
+\item Conversely, let a partition into $p$ blocks with $d|_B\maj\lambda|_B$ for all $B$ be given, and let $b$ be the size of the largest block. After a rearrangement of $\lambda$ inside the blocks there is a product $P$ of $\ceil{\log_2b}$ rounds with at most $n-p$ plane rotations in total such that $P\diag(\lambda)P\T$ has the diagonal $d$.
+\end{enumerate}
+\end{theorem}
+
+Hence, if $d\maj\lambda$, the least number of rotations, over all orders of the eigenvalues, is $n-p(\lambda,d)$, where $p(\lambda,d)$ is the largest number of blocks over all partitions and all orders of $\lambda$; and unitary matrices on two coordinates are not better than plane rotations. For a constant diagonal the matrix need not be diagonal at the beginning:
+
+\begin{theorem}\label{thm:hollow}
+Let $A$ be a complex $n\times n$ matrix.
+\begin{enumerate}
+\item If a product $U$ of $m$ unitary matrices, each acting on two coordinates only, makes the diagonal of $UAU^*$ zero, then there is a partition into at least $n-m$ blocks $B$ with $\sum_{i\in B}a_{ii}=0$ for all $B$.
+\item If $A$ is Hermitian or real and a partition into $p$ blocks with this property is given, the largest of which has size $b$, then there is a product $P$ of $\ceil{\log_2b}$ rounds with at most $n-p$ plane rotations in total such that $PAP\T$ has zero diagonal.
+\end{enumerate}
+\end{theorem}
+
+So for Hermitian or real $A$ of trace zero the least number of plane rotations depends only on the diagonal of $A$ and equals $n$ minus the maximal number of blocks of sum zero into which it can be partitioned. This is the same number as the least number of payments in the \emph{debts' clearing problem}, where $n$ persons with balances $a_{ii}$ settle their debts \cite{verhoeff,patcas}. In that setting the formula is known, and the problem of computing it is known to be NP-hard \cite{patcasnp}. A similar quantity, a maximal number of blocks, determines the minimal number of nonzero entries of unit norm frames with a given frame operator \cite{chkk}.
+
+\subsection{What is known and what we did not find}
+We searched arXiv, journal pages, theses, GitHub and Zenodo with general web search engines on December 29, 2026; GitHub and Zenodo were covered only as far as these engines reach.
+
+\emph{Known:} the theorem of Hardy, Littlewood and P\'olya with $n-1$ T-transforms; the Schur--Horn theorem and its construction by $n-1$ plane rotations \cite{horn,zz,dhst}; $n-1$ rotations for a zero diagonal, stated for $\nu$ nonzero diagonal entries as $\nu-1$ rotations in \cite{df}, and for a constant diagonal in \cite{unif}; a constant vector for every $n$ after at most $2\log_2n+2$ rounds of weighted averages on disjoint pairs \cite{base}, see above; the argument with blocks of sum zero for debts \cite{verhoeff,patcas}; that more than $n-1$ T-transforms can be needed in a prescribed order, and that $2(n-1)$ always suffice, in a formalization project \cite{tauceti}, which has not been refereed and of which we read the description. Its example is $x=(3,2,0,11)$, $y=(1,7,7,1)$; we checked independently that three T-transforms do not suffice here, and the bound $2(n-1)$ is part of Theorem~\ref{thm:fixed}. Recursive constructions that split a problem at a place depending on the data are known for the related problems with singular values \cite{chu99}.
+
+\emph{Not found:} a bound on the number of rounds for a target $y$ that is not constant, or for the Schur--Horn theorem; for constant $y$, the number $\lgn$ of rounds when $n$ is not a power of two; the simultaneous bound $n-1$ for the number of transforms; the splitting lemma (Lemma~\ref{lem:split}); Theorems~\ref{thm:main}, \ref{thm:fixed} and~\ref{thm:mat} as far as they are not covered by \cite{base}; the formulas of Theorems~\ref{thm:count} and~\ref{thm:hollow} for rotations. ``Not found'' does not mean that these statements do not exist elsewhere. Zha and Zhang \cite{zz} give a recursive algorithm for the Schur--Horn theorem with at most $n-1$ plane rotations (their Theorem~2.2). Each step uses one rotation to fix one diagonal entry and leaves a problem of size $n-1$; rounds of disjoint rotations and lower bounds are not considered there. The papers \cite{chkk,chu99,df,dhst,unif,nathanson,patcas,patcasnp,gossip,base} were read through automatic text extraction and summaries, not line by line; \cite{dh,ryser,verhoeff} were seen as abstracts or excerpts, and \cite{horn} is cited after other papers.
+
+\subsection{Organization}
+Section~\ref{sec:split} contains the splitting lemma and the proof of the upper bound in Theorem~\ref{thm:main}, Section~\ref{sec:order} the proof of Theorem~\ref{thm:fixed}, Section~\ref{sec:rot} the passage to rotations, and Section~\ref{sec:low} all lower bounds. Section~\ref{sec:num} reports on computations and on the formalization.
+
+\section{The splitting lemma}\label{sec:split}
+For $f\in\R^n$ and $0\le r\le n$ let $S_r(f)=f_1+\dots+f_r$. We say that $f$ \emph{dominates} $y$ if $S_r(f)\ge S_r(y)$ for all $r$ and $S_n(f)=S_n(y)$. Here neither vector is sorted. If $y$ is decreasing and $f$ dominates $y$, then $y\maj f$, because the $r$ largest entries of $f$ have at least the sum $S_r(f)$. If $x$ and $y$ are both decreasing, then $x$ dominates $y$ if and only if $y\maj x$.
+
+For $\delta\ge0$ and $a\ne b$, the \emph{transfer} of $\delta$ from $a$ to $b$ replaces $f_a$ by $f_a-\delta$ and $f_b$ by $f_b+\delta$. If $\delta\le f_a-f_b$, it is a T-transform; for $\delta=f_a-f_b$ it is the exchange of the two entries.
+
+\begin{lemma}[Splitting lemma]\label{lem:split}
+Let $y\in\R^n$ be decreasing, let $f$ dominate $y$, and let $0<k<n$. There are a rearrangement $g$ of $f$, indices $a\le k<b$ and a number $\delta$ with either $\delta=0$ or $0\le\delta\le g_a-g_b$, such that the transfer of $\delta$ from $a$ to $b$ turns $g$ into a vector $g'$ that dominates $y$ and satisfies $S_k(g')=S_k(y)$.
+\end{lemma}
+\begin{proof}
+Among the finitely many rearrangements of $f$ that dominate $y$ choose $g$ with the least value of $S_k(g)$. Let $P_r=S_r(g)-S_r(y)\ge0$, so $P_0=P_n=0$. If $P_k=0$, take $\delta=0$. Now let $\delta=P_k>0$. Let $a-1$ be the largest $r\le k$ with $P_r<\delta$, and let $b$ be the least $r\ge k$ with $P_r<\delta$; these exist because $P_0=P_n=0$, and $a\le k<b$. By the choice of $a$ and $b$,
+\begin{equation}\label{eq:slack}
+P_r\ge\delta\quad\text{for } a\le r\le b-1 .
+\end{equation}
+Moreover $g_a-y_a=P_a-P_{a-1}>0$ and $g_b-y_b=P_b-P_{b-1}<0$. As $y$ is decreasing,
+\[
+g_a>y_a\ge y_b>g_b .
+\]
+A transfer of $\tau$ from $a$ to $b$ lowers $P_r$ by $\tau$ for $a\le r\le b-1$ and does not change the other $P_r$. By \eqref{eq:slack} the result still dominates $y$ if $0\le\tau\le\delta$.
+
+Suppose $\delta>g_a-g_b$. Then the transfer of $\tau=g_a-g_b$, that is, the exchange of the entries $a$ and $b$, gives a rearrangement of $f$ that dominates $y$ and has the sum $S_k(g)-\tau<S_k(g)$. This contradicts the choice of $g$. So $\delta\le g_a-g_b$, and the transfer of $\delta$ is as required, since it lowers $S_k$ to $S_k(g)-P_k=S_k(y)$.
+\end{proof}
+
+After the transfer the problem falls apart: $(g'_1,\dots,g'_k)$ dominates $(y_1,\dots,y_k)$ and $(g'_{k+1},\dots,g'_n)$ dominates $(y_{k+1},\dots,y_n)$, and both targets are decreasing. The cut $k$ was arbitrary. The rearrangement $g$ can also be found step by step: start with $g=f$, and as long as $\delta>g_a-g_b$ in the notation of the proof, exchange the entries $a$ and $b$. This ends because $S_k(g)$ decreases strictly, and it gives $g$ with the properties stated in the lemma. Figure~\ref{fig} was made in this way.
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}, upper bound]
+Relabelling the coordinates of $y$ we may assume that $y$ is decreasing, and we may start with the decreasing rearrangement of $x$, which dominates $y$. We prove by induction on $n$: if $f$ dominates the decreasing vector $y\in\R^n$, then a rearrangement of $f$ is transformed into $y$ in $\lgn$ rounds with at most $n-1$ T-transforms, and for $n\ge2$ the first round consists of at most one T-transform.
+
+For $n=1$ there is nothing to do. Let $n\ge2$ and $k=\ceil{n/2}$. Lemma~\ref{lem:split} gives a rearrangement $g$ of $f$ and one transfer that leads to $g'$. By the induction hypothesis there are permutations $\rho_1$ of $\{1,\dots,k\}$ and $\rho_2$ of $\{k+1,\dots,n\}$ after which the two parts of $g'$ are transformed into the two parts of $y$, in $\ceil{\log_2k}$ and $\ceil{\log_2(n-k)}\le\ceil{\log_2k}$ rounds. These rounds act on disjoint sets of coordinates and can be done simultaneously. Let $\rho=\rho_1\rho_2$. A permutation of the coordinates turns T-transforms into T-transforms, so the rearrangement $g\circ\rho$ of $f$ is transformed into $g'\circ\rho$ by one transfer, from $\rho^{-1}(a)$ to $\rho^{-1}(b)$, and then into $y$. The number of rounds is $1+\ceil{\log_2k}=\lgn$, because $n\le2^t$ is equivalent to $\ceil{n/2}\le2^{t-1}$ for $t\ge1$. The number of T-transforms is at most $1+(k-1)+(n-k-1)=n-1$.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1.25cm,y=0.62cm,font=\small,>=stealth]
+\node at (1,0) {$9$};
+\node at (2,0) {$-3$};
+\node at (3,0) {$1$};
+\node at (4,0) {$-2$};
+\node at (5,0) {$4$};
+\node at (6,0) {$-3$};
+\node at (7,0) {$-6$};
+\draw[gray!45] (1,-0.45)--(1,-1.75);
+\draw[gray!45] (2,-0.45)--(2,-1.75);
+\draw[gray!45] (3,-0.45)--(3,-1.75);
+\draw[gray!45] (4,-0.45)--(4,-1.75);
+\draw[gray!45] (5,-0.45)--(5,-1.75);
+\draw[gray!45] (6,-0.45)--(6,-1.75);
+\draw[gray!45] (7,-0.45)--(7,-1.75);
+\draw[->,thick,blue!60!black] (1,-1.25)--(7,-1.25) node[midway,above=0.5pt,fill=white,inner sep=1pt] {$5$};
+\node[anchor=west] at (7.6,-1.15) {round 1};
+\node at (1,-2.2) {$4$};
+\node at (2,-2.2) {$-3$};
+\node at (3,-2.2) {$1$};
+\node at (4,-2.2) {$-2$};
+\node at (5,-2.2) {$4$};
+\node at (6,-2.2) {$-3$};
+\node at (7,-2.2) {$-1$};
+\draw[gray!45] (1,-2.65)--(1,-3.95);
+\draw[gray!45] (2,-2.65)--(2,-3.95);
+\draw[gray!45] (3,-2.65)--(3,-3.95);
+\draw[gray!45] (4,-2.65)--(4,-3.95);
+\draw[gray!45] (5,-2.65)--(5,-3.95);
+\draw[gray!45] (6,-2.65)--(6,-3.95);
+\draw[gray!45] (7,-2.65)--(7,-3.95);
+\draw[->,thick,blue!60!black] (1,-3.45)--(4,-3.45) node[midway,above=0.5pt,fill=white,inner sep=1pt] {$1$};
+\draw[->,thick,blue!60!black] (5,-3.45)--(7,-3.45) node[midway,above=0.5pt,fill=white,inner sep=1pt] {$1$};
+\node[anchor=west] at (7.6,-3.35) {round 2};
+\node at (1,-4.4) {$3$};
+\node at (2,-4.4) {$-3$};
+\node at (3,-4.4) {$1$};
+\node at (4,-4.4) {$-1$};
+\node at (5,-4.4) {$3$};
+\node at (6,-4.4) {$-3$};
+\node at (7,-4.4) {$0$};
+\draw[gray!45] (1,-4.85)--(1,-6.15);
+\draw[gray!45] (2,-4.85)--(2,-6.15);
+\draw[gray!45] (3,-4.85)--(3,-6.15);
+\draw[gray!45] (4,-4.85)--(4,-6.15);
+\draw[gray!45] (5,-4.85)--(5,-6.15);
+\draw[gray!45] (6,-4.85)--(6,-6.15);
+\draw[gray!45] (7,-4.85)--(7,-6.15);
+\draw[->,thick,blue!60!black] (1,-5.65)--(2,-5.65) node[midway,above=0.5pt,fill=white,inner sep=1pt] {$3$};
+\draw[->,thick,blue!60!black] (3,-5.65)--(4,-5.65) node[midway,above=0.5pt,fill=white,inner sep=1pt] {$1$};
+\draw[->,thick,blue!60!black] (5,-5.65)--(6,-5.65) node[midway,above=0.5pt,fill=white,inner sep=1pt] {$3$};
+\node[anchor=west] at (7.6,-5.55) {round 3};
+\node at (1,-6.6) {$0$};
+\node at (2,-6.6) {$0$};
+\node at (3,-6.6) {$0$};
+\node at (4,-6.6) {$0$};
+\node at (5,-6.6) {$0$};
+\node at (6,-6.6) {$0$};
+\node at (7,-6.6) {$0$};
+\end{tikzpicture}
+\caption{The step-by-step construction for a rearrangement of $x=(9,4,1,-2,-3,-3,-6)$ and $y=0$, $n=7$. An arrow is a transfer of the given amount. The six transfers form $\lgn=3$ rounds.}\label{fig}
+\end{figure}
+
+\begin{remark}\label{rem:const}
+If $z$ is transformed into $y$ by a sequence of rounds and $\sigma$ is a permutation, then $z\circ\sigma$ is transformed into $y\circ\sigma$ by equally many rounds and T-transforms. So $x$ in its given order is transformed into some rearrangement of $y$ in $\lgn$ rounds, and into $y$ itself if $y$ is constant.
+\end{remark}
+
+\begin{example}\label{ex:six}
+The bound $\lgn$ is attained for the vector $(n-1,-1,\dots,-1)$, but not for all vectors, not even for those without a proper part of sum zero. For $x=(2,-5,6,-4,8,-7)$ one checks that no nonempty proper subset of the entries has sum zero, but two rounds lead to $0$:
+\[
+(2,-5\,|\,6,-4\,|\,8,-7)\to(1,-4,4,-2,2,-1)\to0,
+\]
+where the second round uses the pairs $\{2,3\},\{4,5\},\{6,1\}$. It has six T-transforms, and at least five are needed by Theorem~\ref{thm:hollow}(a) and Lemma~\ref{lem:plane}.
+\end{example}
+
+\section{A prescribed order}\label{sec:order}
+\begin{lemma}\label{lem:inv}
+Let $\pi$ be a permutation of a finite set and let $p,q$ be two points. Then $\pi=\alpha\beta$ with $\alpha^2=\beta^2=1$ such that either $\beta(p)=p$ and $\beta(q)=q$, or $\beta(p)=q$ and $\beta(q)=p$.
+\end{lemma}
+\begin{proof}
+Choose a base point in each cycle of $\pi$ such that $p$ is a base point, and $q$ is a base point if it is not in the cycle of $p$. For $x=\pi^k(r)$ with base point $r$ let $\rho(x)=\pi^{-k}(r)$; this does not depend on the choice of $k$. Then $\rho^2=1$, $\rho\pi\rho=\pi^{-1}$, and $\rho$ fixes all base points. If $q=\pi^m(p)$ for some $m$, choose such an $m$, otherwise let $m=0$. Put $\beta=\pi^m\rho$ and $\alpha=\pi\beta$. From $\rho\pi\rho=\pi^{-1}$ we get $\beta^2=1$, and $\alpha^2=1$ since $\beta\pi\beta=\pi^{-1}$. Finally, $\alpha\beta=\pi$. If $m$ was chosen with $q=\pi^m(p)$, then $\beta(p)=\pi^m(p)=q$, and hence $\beta(q)=p$. Otherwise $\beta=\rho$ fixes $p$ and $q$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:fixed}]
+By the proof of Theorem~\ref{thm:main} there is a permutation $\pi$ such that $x\circ\pi$ is transformed into $y$ in $\lgn$ rounds, the first of which is one transfer of an amount $\delta$ from $p$ to $q$, and the others have at most $n-2$ T-transforms. Write $\pi=\alpha\beta$ as in Lemma~\ref{lem:inv}. The first new round is the exchange of coordinates $x\to x\circ\alpha$. The second new round leads from $u=x\circ\alpha$ to the result of the transfer applied to $u\circ\beta$. This is one round: if $\beta$ fixes $p$ and $q$, the pairs are $\{p,q\}$ and the pairs exchanged by $\beta$; if $\beta$ exchanges $p$ and $q$, the pairs are those exchanged by $\beta$, and on $\{p,q\}$ the exchange followed by the transfer is a T-transform. After these two rounds we continue with the remaining $\lgn-1$ rounds. In total there are $\lgn+1$ rounds and at most $\floor{\frac n2}+\floor{\frac n2}+(n-2)\le2(n-1)$ T-transforms.
+\end{proof}
+
+\section{Rotations}\label{sec:rot}
+\begin{lemma}\label{lem:plane}
+Let $M$ be a real $n\times n$ matrix with diagonal $x$, and let $x'$ arise from $x$ by one round of T-transforms on certain pairs. There is a product $Q$ of plane rotations on the same pairs such that $QMQ\T$ has the diagonal $x'$.
+\end{lemma}
+\begin{proof}
+Let $\{i,j\}$ be one of the pairs, and let $Q$ act on it as the rotation by $\theta$, that is, $Q_{ii}=Q_{jj}=\cos\theta$, $Q_{ij}=-Q_{ji}=\sin\theta$. The entry $(i,i)$ of $QMQ\T$ only involves the row $i$ of $Q$, and
+\[
+(QMQ\T)_{ii}=\cos^2\!\theta\, m_{ii}+\cos\theta\sin\theta\,(m_{ij}+m_{ji})+\sin^2\!\theta\, m_{jj}.
+\]
+This is $m_{ii}$ for $\theta=0$ and $m_{jj}$ for $\theta=\frac\pi2$, so by continuity it is $x_i'$ for some $\theta$. For this $\theta$ the sum of the entries $(i,i)$ and $(j,j)$ is $m_{ii}+m_{jj}$, hence $(QMQ\T)_{jj}=x'_j$. The pairs are disjoint, so the angles can be chosen independently, and diagonal entries outside the pairs do not change.
+\end{proof}
+
+By induction, whenever the diagonal $x$ of a real matrix $M$ is transformed into $z$ by a sequence of rounds, there is a product $P$ of equally many rounds of rotations on the same pairs such that $PMP\T$ has the diagonal $z$. The off-diagonal entries that arise on the way play no role.
+
+Now let $A$ be Hermitian and let $P$ be real. Write $A=M+iK$ with real $M,K$; then $K\T=-K$, so $PKP\T$ is skew-symmetric and has zero diagonal. Hence $PAP\T$ and $PMP\T$ have the same diagonal, and the last statement also holds for Hermitian $A$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:mat}(a)--(c), Corollary~\ref{cor:frame}]
+(a) is Theorem~\ref{thm:main} with Lemma~\ref{lem:plane}, applied to the diagonal matrix. The vector with all entries $\frac1n\tr A$ is majorized by the diagonal of $A$, so (b) follows from Theorem~\ref{thm:main} and Remark~\ref{rem:const}. (If $A$ is real, then $\tr A$ is real, and $A$ need not be symmetric in Lemma~\ref{lem:plane}.) In the same way (c) follows from Remark~\ref{rem:const} and Theorem~\ref{thm:fixed}. The corollary is (b) for $A=F\T F$, because the diagonal entries of $PF\T FP\T$ are the squared norms of the columns of $FP\T$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:count}(b) and Theorem~\ref{thm:hollow}(b)]
+Apply Theorem~\ref{thm:main} to each block. The rounds for different blocks can be done simultaneously, so $\ceil{\log_2 b}$ rounds suffice, and the number of T-transforms is at most $\sum_B(|B|-1)=n-p$. For Theorem~\ref{thm:hollow}(b) the target is zero on every block, and no rearrangement is needed by Remark~\ref{rem:const}. Now use Lemma~\ref{lem:plane} and, for Hermitian $A$, the remark after it.
+\end{proof}
+
+\section{Lower bounds}\label{sec:low}
+\begin{proof}[Proof of Theorem~\ref{thm:main}, lower bounds]
+Let $N(z)$ be the number of coordinates of $z$ that are different from $-1$. A T-transform on a pair in which both entries are $-1$ changes nothing. Hence one T-transform increases $N$ by at most $1$, and one round at most doubles $N$. For $x=(n-1,-1,\dots,-1)$, in any order, $N(x)\le1$, and $N(0)=n$. So $m$ T-transforms in $t$ rounds that lead from $x$ to $0$ satisfy $n\le1+m$ and $n\le2^t$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:mat}(d), number of rounds]
+Let $UAU^*$ have zero diagonal. As $A+1=n e_1e_1^*$, the diagonal entries of $U(A+1)U^*$ are $1=n|U_{i1}|^2$. So all $n$ entries of the vector $Ue_1$ are nonzero. A factor that is a product of unitary matrices on disjoint pairs at most doubles the number of nonzero entries of a vector. Therefore $n\le2^t$.
+\end{proof}
+
+The remaining lower bounds follow from a block decomposition.
+
+\begin{lemma}\label{lem:blocks}
+Let $U$ be a product of $m$ unitary $n\times n$ matrices, each of which acts on two coordinates only. There is a partition of $\{1,\dots,n\}$ into at least $n-m$ blocks such that $U_{ij}=0$ whenever $i$ and $j$ belong to different blocks. For every complex matrix $A$ and every block $B$ we have
+\[
+\sum_{i\in B}(UAU^*)_{ii}=\sum_{i\in B}a_{ii} .
+\]
+If $A=\diag(\lambda)$ with $\lambda\in\R^n$ and $d$ is the diagonal of $UAU^*$, then $d|_B\maj\lambda|_B$ for every block.
+\end{lemma}
+\begin{proof}
+Start with the partition into $n$ blocks with one element. For each of the $m$ factors, unite the blocks that contain its two coordinates. This lowers the number of blocks by at most one in each step, and in the end every factor, hence also $U$, is block diagonal. Let $E$ be the diagonal projection onto the coordinates in $B$. It commutes with $U$, so $\tr(EUAU^*)=\tr(UEAU^*)=\tr(EA)$. For the last statement note that $d_i=\sum_{j\in B}|U_{ij}|^2\lambda_j$ for $i\in B$. For $s\subseteq B$ with $r$ elements, $\sum_{i\in s}d_i=\sum_{j\in B}w_j\lambda_j$ with $w_j=\sum_{i\in s}|U_{ij}|^2\in[0,1]$ and $\sum_{j\in B}w_j=r$. If $v$ is the $r$-th largest of the numbers $\lambda_j$, $j\in B$, and $t\subseteq B$ consists of the positions of $r$ largest ones, then $\sum_{j\in B} w_j(\lambda_j-v)\le\sum_{j\in t}(\lambda_j-v)$, so $\sum_{i\in s}d_i\le\sum_{j\in t}\lambda_j$. The total sums agree by the first part.
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:count}(a), \ref{thm:hollow}(a) and~\ref{thm:mat}(d), number of factors]
+The first two statements are contained in Lemma~\ref{lem:blocks}. For $A=\diag(n-1,-1,\dots,-1)$ no nonempty proper subset of the diagonal has sum zero, so the partition in Theorem~\ref{thm:hollow}(a) has one block, and $1\ge n-m$.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:count} does not determine the least number of \emph{rounds} for given $\lambda$ and $d$; by Example~\ref{ex:six} it can be smaller than $\ceil{\log_2b}$ for the best partition.
+\end{remark}
+
+\section{Computations and formalization}\label{sec:num}
+The computations in this section are evidence and checks, not parts of proofs.
+
+The script \texttt{parallel\_schur\_horn.py} carries out the construction. In exact rational arithmetic it transformed $9840$ random pairs $y\maj x$ with $2\le n\le100$ within $\lgn$ rounds and $n-1$ T-transforms. With floating point rotations it produced constant diagonals for $1200$ random full matrices, half of them complex Hermitian and half real and not symmetric, and prescribed diagonals for $600$ spectra, with $n\le50$ and errors below $10^{-12}$.
+
+For Question~\ref{q}, let $n\ge2$ and $k=\ceil{n/2}$. The program \texttt{fixed\_order\_search.cpp} searches for one round from $x$ to some $x'$ and a set $I$ of $k$ coordinates such that $y|_I\maj x'|_I$ and the same holds on the complement of $I$. It only tries rounds that consist of exchanges and at most one other T-transform, each of whose pairs has one coordinate in $I$ and one outside. If such a round always exists, for all sizes up to $n$, then $\lgn$ rounds suffice for this $n$ by induction. It existed in all runs, with $220000$ random integer pairs $y\maj x$ for $n=4$, $120000$ for $n=5$, $80000$ for $n=6$, $7000$ for $n=7$ and $3200$ for $n=8$, and with $20000$ for each of $n=2,3$. These are random samples and prove nothing.
+
+The file \texttt{ParallelSchurHorn.lean} (Lean~4 with Mathlib) contains all theorems, lemmas and corollaries of this paper and Example~\ref{ex:six}, with the definitions of rounds of T-transforms, rounds of plane rotations and rounds of unitary matrices on two coordinates. It compiled without errors and without \texttt{sorry}, with the axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound} only, under Lean 4.37.0-rc2 with Mathlib v4.37.0-rc2 where this paper was written. It also was checked by the user with Lean~4 and Mathlib (toolchain \texttt{leanprover/lean4:v4.37.0-rc2}). Not formalized are the statements quoted from the literature, the step-by-step variant of Lemma~\ref{lem:split}, the remarks on Kronecker powers and on NP-hardness, and the computations of this section.
+
+
+\begin{thebibliography}{99}
+\bibitem{chkk} P. G. Casazza, A. Heinecke, F. Krahmer and G. Kutyniok, \emph{Optimally sparse frames}, IEEE Trans. Inform. Theory \textbf{57} (2011), no.~11, 7279--7287; arXiv:1009.3663.
+\bibitem{chu99} M. T. Chu, \emph{On constructing matrices with prescribed singular values and diagonal elements}, Linear Algebra Appl. \textbf{288} (1999), 11--22.
+\bibitem{df} T. Damm and H. Fa\ss bender, \emph{Simultaneous hollowisation, joint numerical range, and stabilization by noise}, SIAM J. Matrix Anal. Appl. \textbf{41} (2020), no.~2, 637--656; arXiv:1910.08813.
+\bibitem{dh} P. I. Davies and N. J. Higham, \emph{Numerically stable generation of correlation matrices and their factors}, BIT \textbf{40} (2000), 640--651.
+\bibitem{dhst} I. S. Dhillon, R. W. Heath Jr., M. A. Sustik and J. A. Tropp, \emph{Generalized finite algorithms for constructing Hermitian matrices with prescribed diagonal and spectrum}, SIAM J. Matrix Anal. Appl. \textbf{27} (2005), no.~1, 61--71.
+\bibitem{horn} A. Horn, \emph{Doubly stochastic matrices and the diagonal of a rotation matrix}, Amer. J. Math. \textbf{76} (1954), 620--630.
+\bibitem{unif} A. Morvan, A. Souloumiac, C. Gouy-Pailler and J. Atif, \emph{Streaming binary sketching based on subspace tracking and diagonal uniformization}, 2018 IEEE Int. Conf. on Acoustics, Speech and Signal Processing, 2421--2425; arXiv:1705.07661.
+\bibitem{nathanson} M. B. Nathanson, \emph{The Muirhead--Rado inequality, 1: Vector majorization and the permutohedron}, Combinatorial and Additive Number Theory VI, Springer Proc. Math. Stat., Springer, 2025, 319--346; arXiv:2109.01746.
+\bibitem{patcas} C. P\u atca\c s and A. Bartha, \emph{Evolutionary solving of the debts' clearing problem}, Acta Univ. Sapientiae, Informatica \textbf{11} (2019), no.~2, 142--158; arXiv:1402.6556.
+\bibitem{patcasnp} C. P\u atca\c s, \emph{The debts' clearing problem's relation with complexity classes}, Acta Math. Acad. Paedagog. Nyh\'azi. \textbf{28} (2012), 217--226.
+\bibitem{ryser} G. Dahl, \emph{A note on majorization transforms and Ryser's algorithm}, Special Matrices \textbf{1} (2013), 17--24.
+\bibitem{gossip} G. Shi, B. Li, M. Johansson and K. H. Johansson, \emph{Finite-time convergent gossiping}, IEEE/ACM Trans. Netw. \textbf{24} (2016), no.~5, 2782--2794; arXiv:1206.0992.
+\bibitem{base} Y. Takezawa, R. Sato, H. Bao, K. Niwa and M. Yamada, \emph{Beyond exponential graph: communication-efficient topologies for decentralized learning via finite-time convergence}, Advances in Neural Information Processing Systems 36 (2023), 76692--76717; arXiv:2305.11420.
+\bibitem{tauceti} TauCeti project, \emph{Majorization through T-transforms, with a count of the steps}, GitHub pull request 69370, \url{https://github.com/TauCetiProject/TauCeti/pull/69370} (2026).
+\bibitem{verhoeff} T. Verhoeff, \emph{Settling multiple debts efficiently: an invitation to computing science}, Informatics in Education \textbf{3} (2004), no.~1, 105--126.
+\bibitem{zz} H. Zha and Z. Zhang, \emph{A note on constructing a symmetric matrix with specified diagonal entries and eigenvalues}, BIT \textbf{35} (1995), 448--452.
+\end{thebibliography}
+\end{document}

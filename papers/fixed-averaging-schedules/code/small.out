@@ -1,0 +1,19 @@
+n=3 N=1 sequences=1 best error found=1.00000 lower bound=1.00000
+n=3 N=2 sequences=2 best error found=0.25000 lower bound=0.25000
+n=3 N=3 sequences=4 best error found=0.00000 lower bound=-0.25000
+n=3 N=4 sequences=8 best error found=0.00000 lower bound=-0.50000
+n=4 N=1 sequences=1 best error found=2.00000 lower bound=2.00000
+n=4 N=2 sequences=3 best error found=1.00000 lower bound=1.00000
+n=4 N=3 sequences=15 best error found=0.50000 lower bound=0.50000
+n=4 N=4 sequences=75 best error found=0.00000 lower bound=0.00000
+n=4 N=5 sequences=375 best error found=0.00000 lower bound=-0.25000
+n=5 N=1 sequences=1 best error found=3.00000 lower bound=3.00000
+n=5 N=2 sequences=3 best error found=2.00000 lower bound=2.00000
+n=5 N=3 sequences=21 best error found=1.25000 lower bound=1.25000
+n=5 N=4 sequences=177 best error found=0.75000 lower bound=0.75000
+n=5 N=5 sequences=1569 best error found=0.30556 lower bound=0.25000
+n=5 N=6 sequences=14073 best error found=0.10714 lower bound=0.00000
+
+real	0m33.113s
+user	0m32.175s
+sys	0m0.041s
