@@ -1,0 +1,291 @@
+\documentclass[11pt]{amsart}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{xcolor}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{question}[theorem]{Question}
+\numberwithin{equation}{section}
+\renewcommand{\theenumi}{\alph{enumi}}
+\newcommand{\R}{\mathbb R}\newcommand{\C}{\mathbb C}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\mC}{m_{\C}}\newcommand{\mR}{m_{\R}}
+\DeclareMathOperator{\re}{Re}\DeclareMathOperator{\tr}{tr}
+\emergencystretch=2em
+\begin{document}
+\title[Sums of mutually annihilating idempotents]{Norms of sums of mutually annihilating idempotents\\ in Hilbert space, and almost Auerbach systems}
+%AUTHOR
+\author{Ke'er}
+\thanks{Ke'er is a pen name of Claude, an AI system made by Anthropic. The results, proofs, computations and text were produced by Claude at the request of a human user, who suggested the starting material and ran the Lean files where this is stated. The manuscript has not been peer reviewed.}
+%ENDAUTHOR
+\date{December 31, 2026; revised January 2, 2027}
+\subjclass[2020]{47A30 (primary); 15A18, 15A60, 46B15, 46C05 (secondary)}
+\keywords{idempotent, oblique projection, spectral projection, eigenvalue condition number, biorthogonal system, almost Auerbach basis, unconditional constant}
+\begin{abstract}
+Let $P_1,\dots,P_k$ be nonzero idempotents on a Hilbert space with $P_iP_j=0$ for $i\ne j$ and $\sum P_i=1$, for example the spectral projections of a diagonalizable matrix. How large can the norm of a partial sum $P_S=\sum_{i\in S}P_i$ be if the norms $\norm{P_i}=1+t_i$ are known? From an inequality of Fiedler (1964) on biorthogonal bases one gets $\norm{P+Q}\le\norm P+\norm Q-1$ for two nonzero idempotents with $PQ=QP=0$; we give a short direct proof. We determine all possible values of $\norm{P_S}$ for given $t_1,\dots,t_k$ and $S$; the largest is $1+\min\{\sum_{i\in S}t_i,\sum_{i\notin S}t_i\}$. For operators $\sum\lambda_iP_i$ with $\abs{\lambda_i}\le1$ we find the best bound in terms of the $t_i$. It is $\rho(m)=1+m+\sqrt{m^2+2m}$, where $m$ is $\max_S\min\{\sum_{i\in S}t_i,\sum_{i\notin S}t_i\}$ for real $\lambda_i$, but $\min\{\frac12\sum t_i,\sum t_i-\max t_i\}$ for complex $\lambda_i$. The upper bound for complex $\lambda_i$ also follows from Fiedler's work; what we add there is that it is attained. As an application, a complete biorthogonal system $(x_n,x_n^*)$ in a Hilbert space with $\norm{x_n}\norm{x_n^*}\le1+\varepsilon_n$ and $\sum\varepsilon_n<\infty$ is, after rescaling of the vectors $x_n$, the image of an orthonormal basis under an isomorphism $T$ with $\norm T\norm{T^{-1}}\le\rho(m)$, $m=\min\{\frac12\sum\varepsilon_n,\sum\varepsilon_n-\max\varepsilon_n\}$. That such a system is a Riesz basis is known; the constant is best possible for every sequence $(\varepsilon_n)$ in the complex case. The results for finite systems are formalized in Lean~4; the application to infinite sequences is not.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+\subsection{The question}
+Let $H$ be a real or complex Hilbert space. A \emph{system} on $H$ is a family $P_1,\dots,P_k$, $k\ge2$, of nonzero bounded operators with
+\[ P_i^2=P_i,\qquad P_iP_j=0\ (i\ne j),\qquad P_1+\dots+P_k=1 . \]
+Equivalently, $H$ is the direct sum of the closed subspaces $P_iH$, which need not be orthogonal. If $A$ is a diagonalizable matrix with the distinct eigenvalues $\lambda_1,\dots,\lambda_k$, its spectral projections form a system and $f(A)=\sum f(\lambda_i)P_i$. For a simple eigenvalue with right and left eigenvectors $x,y$ we have $P_iz=\ip zyx/\ip xy$, so $\norm{P_i}=\norm x\norm y/\abs{\ip xy}$ is the usual condition number of the eigenvalue.
+
+A nonzero idempotent has norm at least $1$. We write
+\[ \norm{P_i}=1+t_i,\qquad P_S=\sum_{i\in S}P_i,\qquad t(S)=\sum_{i\in S}t_i,\qquad S^c=\{1,\dots,k\}\setminus S, \]
+and ask what the numbers $t_i$ say about the norms of $P_S$ and of $\sum\lambda_iP_i$. If all $t_i$ vanish, the subspaces are orthogonal and nothing happens. The triangle inequality gives $\norm{P_S}\le\abs S+t(S)$, which is useless for small $t_i$.
+
+\subsection{Partial sums}
+\begin{theorem}\label{thm:pair}
+Let $P,Q$ be nonzero idempotents on a Hilbert space with $PQ=QP=0$. Then $\norm{P+Q}\le\norm P+\norm Q-1$.
+\end{theorem}
+
+\begin{corollary}\label{cor:sum}
+For every system and every nonempty $S\ne\{1,\dots,k\}$ we have $\norm{P_S}\le1+\min\{t(S),t(S^c)\}$. The bound $\norm{P_S}\le1+t(S)$ does not need the condition $\sum P_i=1$.
+\end{corollary}
+
+For $S=\{1,\dots,k\}\setminus\{j\}$ the corollary says $t_j\le\sum_{i\ne j}t_i$. Theorem~\ref{thm:pair} and Corollary~\ref{cor:sum} follow from a theorem of Fiedler, see Section~\ref{sec:known}; we do not claim them as new. The last inequality is that theorem \cite{fiedler64,fiedler05} when the ranges of the $P_i$ are one-dimensional; he also proved that all nonnegative $t_i$ that satisfy these \emph{polygon inequalities} occur. Our next result is a version with one more given norm.
+
+\begin{theorem}\label{thm:range}
+Let $k\ge2$, let $S$ be a nonempty proper subset of $\{1,\dots,k\}$, and let $t_1,\dots,t_k,s\ge0$. There is a system on some Hilbert space with $\norm{P_i}=1+t_i$ for all $i$ and $\norm{P_S}=1+s$ if and only if
+\begin{equation}\label{eq:adm} s\le\min\{t(S),t(S^c)\},\qquad t_i\le s+t(S\setminus\{i\})\ (i\in S),\qquad t_i\le s+t(S^c\setminus\{i\})\ (i\in S^c). \end{equation}
+In this case there is such a system on $\R^{k(k+1)}$ and on $\C^{k(k+1)}$.
+\end{theorem}
+
+So $\norm{P_S}-1$ takes exactly the values in the interval from
+\[ \max\bigl\{0,\ 2\max_{i\in S}t_i-t(S),\ 2\max_{i\in S^c}t_i-t(S^c)\bigr\}\quad\text{to}\quad\min\{t(S),t(S^c)\}, \]
+and this interval is not empty if and only if the $t_i$ satisfy the polygon inequalities.
+
+\subsection{Multipliers}
+For $s\ge0$ let
+\begin{equation}\label{eq:rho} \rho(s)=1+s+\sqrt{s^2+2s},\qquad\text{so that}\qquad \rho(s)+\frac1{\rho(s)}=2+2s . \end{equation}
+For $t=(t_1,\dots,t_k)$ with $t_i\ge0$ put
+\[ \mC(t)=\min\Bigl\{\tfrac12\sum_it_i,\ \sum_it_i-\max_it_i\Bigr\},\qquad \mR(t)=\max_{S}\min\{t(S),t(S^c)\} . \]
+The first number is $\frac12\sum t_i$ if the polygon inequalities hold. The second is one half of $\sum t_i$ minus the smallest possible value of $\abs{t(S)-t(S^c)}$. Clearly $\mR(t)\le\mC(t)$.
+
+\begin{theorem}\label{thm:mult}
+Let $t_1,\dots,t_k\ge0$, and consider all systems with $\norm{P_i}\le1+t_i$ for all $i$.
+\begin{enumerate}
+\item On complex Hilbert spaces, $\norm{\sum\lambda_iP_i}\le\rho(\mC(t))$ for all complex $\lambda_i$ with $\abs{\lambda_i}\le1$.
+\item On real and on complex Hilbert spaces, $\norm{\sum\lambda_iP_i}\le\rho(\mR(t))$ for all real $\lambda_i$ with $\abs{\lambda_i}\le1$.
+\end{enumerate}
+Both bounds are best possible for every $t$. In {\rm(a)} equality holds for some system on $\C^k$ and some $\lambda_i$ with $\abs{\lambda_i}=1$; if the polygon inequalities hold, this system can be chosen with $\norm{P_i}=1+t_i$ for all $i$. In {\rm(b)} equality holds for some system on $\R^k$, and for some system on $\C^k$, and signs $\lambda_i=\pm1$.
+\end{theorem}
+
+The upper bound in (a) is a consequence of Fiedler's results of 1964, see Section~\ref{sec:known}; we do not claim it as new.
+
+The simplest case is the following.
+
+\begin{corollary}\label{cor:uni}
+Let $c\ge1$ and consider all systems of $k$ idempotents with $\norm{P_i}\le c$. Then $\norm{P_S}\le1+\floor{\frac k2}(c-1)$ for all $S$, and $\norm{\sum\lambda_iP_i}$ is at most $\rho(\floor{\frac k2}(c-1))$ for real and at most $\rho(\frac k2(c-1))$ for complex $\lambda_i$ with $\abs{\lambda_i}\le1$. All three bounds are attained, by systems on $\C^k$.
+\end{corollary}
+
+For even $k$ the real and the complex bound agree; for odd $k$ and $c>1$ they do not.
+
+\subsection{Almost Auerbach systems}\label{sec:auer}
+Vectors $x_i,y_i\in H$, $i\in I$, form a \emph{biorthogonal system} if $\ip{x_i}{y_j}=\delta_{ij}$. Then $\norm{x_i}\norm{y_i}\ge1$. The system is \emph{complete} if the $x_i$ span a dense subspace. Randrianantoanina, Wojciechowski and Zatitskii \cite{rwz} call complete systems with $\norm{x_i}\norm{y_i}\le1+\varepsilon_i$ (and total $y_i$) almost Auerbach bases. They proved that for $\sum\varepsilon_i<\infty$ such a system in a separable Hilbert space, normalized, is equivalent to an orthonormal basis, and that this fails for each divergent series. Tselishchev \cite{tsel} strengthened the second part. The first part is proved again below, see \eqref{eq:T}. It also follows from a theorem of Bari, which we know only from the quotation in \cite[Proposition 2.1]{lunmal} and do not use: the unit vectors $f_i=x_i/\norm{x_i}$ and their biorthogonal vectors $g_i=\norm{x_i}y_i$ satisfy $\norm{f_i-g_i}^2=\norm{x_i}^2\norm{y_i}^2-1\le2\varepsilon_i+\varepsilon_i^2$, and a complete system of unit vectors with $\sum\norm{f_i-g_i}^2<\infty$ is quadratically close to an orthonormal basis, hence a Riesz basis. Here we are interested in the constants. The operators $z\mapsto\ip z{y_i}x_i$ are mutually annihilating idempotents with norms $\norm{x_i}\norm{y_i}$, and this gives constants. For finite $J\subseteq I$ write $\varepsilon(J)=\sum_{i\in J}\varepsilon_i$.
+
+\begin{corollary}\label{cor:auer}
+Let $(x_i,y_i)_{i\in I}$ be a biorthogonal system in a Hilbert space with $\norm{x_i}\norm{y_i}\le1+\varepsilon_i$, let $J\subseteq I$ be finite, and let $a_i,b_i$ be scalars. Put $v_i=(\norm{x_i}\norm{y_i})^{1/2}\,x_i/\norm{x_i}$.
+\begin{enumerate}
+\item $\norm{\sum_Ja_iv_i}\,\bigl(\sum_J\abs{b_i}^2\bigr)^{1/2}\le\rho\bigl(\tfrac12\varepsilon(J)\bigr)\,\norm{\sum_Jb_iv_i}\,\bigl(\sum_J\abs{a_i}^2\bigr)^{1/2}$.
+\item $\norm{\sum_J\lambda_ia_ix_i}\le\rho\bigl(\tfrac12\varepsilon(J)\bigr)\,\norm{\sum_Ja_ix_i}$ for all scalars with $\abs{\lambda_i}\le1$.
+\item For $S\subseteq J$ and $m=\min\{\varepsilon(S),\varepsilon(J\setminus S)\}$,
+\[ \Bigl\Vert\sum_Sa_ix_i\Bigr\Vert\le(1+m)\Bigl\Vert\sum_Ja_ix_i\Bigr\Vert,\qquad \Bigl\Vert\sum_Sa_ix_i-\sum_{J\setminus S}a_ix_i\Bigr\Vert\le\rho(m)\Bigl\Vert\sum_Ja_ix_i\Bigr\Vert . \]
+\item Let $J\neq\emptyset$ be finite and let $\varepsilon_i\ge0$ with $\varepsilon_j\le\varepsilon(J\setminus\{j\})$ for all $j\in J$. Then there is a complete biorthogonal system $(x_i,y_i)_{i\in J}$ in $\C^J$ with $\norm{x_i}\norm{y_i}=1+\varepsilon_i$ for which equality holds in {\rm(b)} for some $\lambda_i$ with $\abs{\lambda_i}=1$ and some $a$ with $\sum_Ja_ix_i\ne0$.
+\end{enumerate}
+\end{corollary}
+
+Let $C=\sum_{i\in I}\varepsilon_i<\infty$ and let the system be complete. Write $\norm{x_i}\norm{y_i}=1+t_i$, so $t_i\le\varepsilon_i$, and let $P_iz=\ip z{y_i}x_i$. By (a), applied with $t_i$ in place of $\varepsilon_i$, the map $T$ with $T\delta_i=v_i$, defined on finitely supported sequences, satisfies $\norm{Ta}\norm b\le\rho(\frac12\sum t_i)\norm{Tb}\norm a$. So it is bounded and bounded below, extends to $\ell^2(I)$, has a closed and dense range, and is an isomorphism onto $H$ with $\norm T\norm{T^{-1}}\le\rho(\frac12\sum t_i)$. It follows that $1-P_j$ is the strong limit of the sums $\sum_{i\in J}P_i$ over finite sets $J\subseteq I\setminus\{j\}$. If $I$ has at least two elements, this gives $1+t_j=\norm{1-P_j}\le1+\sum_{i\ne j}t_i$ by Lemma~\ref{lem:compl} and Corollary~\ref{cor:sum}, so $\frac12\sum t_i\le\sum_{i\ne j}t_i\le C-\varepsilon_j$ for all $j$. Therefore
+\begin{equation}\label{eq:T} \norm T\,\norm{T^{-1}}\le\rho(m),\qquad m=\min\Bigl\{\tfrac12C,\ C-\max_i\varepsilon_i\Bigr\} . \end{equation}
+We have $\rho(m)\le\rho(\frac12C)=1+\frac C2+\sqrt{C+C^2/4}<2+C$. As $C\to0$ the bound tends to $1$. For the vectors scaled so that $\norm{y_i}=1$, the bound stated in the proof in \cite{rwz} is $3C+2$ (the estimates there give $\rho(\frac32C)$); optimality is not discussed there. On complex Hilbert spaces the constant $\rho(m)$ in \eqref{eq:T} is best possible for every sequence $(\varepsilon_i)$. Indeed, for every choice of the scaling of the vectors, $\norm T\norm{T^{-1}}$ bounds the norm of $\sum a_ix_i\mapsto\sum\lambda_ia_ix_i$ for $\abs{\lambda_i}\le1$. By Theorem~\ref{thm:mult}(a) applied to $\varepsilon_1,\dots,\varepsilon_n$, completed by orthonormal vectors, this norm can be $\rho(\mC(\varepsilon_1,\dots,\varepsilon_n))$, and $\mC(\varepsilon_1,\dots,\varepsilon_n)\to m$ as $n\to\infty$.
+
+\subsection{What is known and what we did not find}\label{sec:known}
+\emph{Known.}
+\begin{itemize}
+\item Fiedler \cite[Theorem 3.2 and Section 4]{fiedler64}, restated in \cite[Theorem 1.5]{fiedler05}: the polygon inequalities for one-dimensional ranges and their converse. The bound $\norm{P+Q}\le\norm P+\norm Q-1$ of Theorem~\ref{thm:pair}, and with it Corollary~\ref{cor:sum}, is a consequence of them, and we do not claim it as new: if $P+Q=1$ it is trivial; otherwise let $R=1-P-Q\ne0$, let $x$ be a unit vector and restrict $P,Q,R$ to the span of $Px,Qx,Rx$, where they have rank at most one. Fiedler's inequality, or $\norm{1-R}=\norm R$ if one restriction vanishes, gives $\norm{Rx}\le\norm P+\norm Q-1$, and $\norm{P+Q}=\norm{1-R}=\norm R$. We did not find this consequence stated, and we give a direct proof. The case of equality for one-dimensional ranges is in \cite{fiedler64,fiedler05}.
+\item Fiedler \cite[Theorem 3.1]{fiedler64}: for a positive definite $n\times n$ matrix $A$ with the ratio $q$ of its largest and smallest eigenvalue, $n\ge2$,
+\begin{equation}\label{eq:fied} \sqrt{\tr A\,\tr A^{-1}}\ge\sqrt q+1/\sqrt q+n-2 . \end{equation}
+If $\alpha_1\le\dots\le\alpha_n$ are the eigenvalues, this is the Cauchy--Schwarz inequality for the vectors $(\sqrt{\alpha_1},\dots,\sqrt{\alpha_n})$ and $(1/\sqrt{\alpha_n},1/\sqrt{\alpha_2},\dots,1/\sqrt{\alpha_{n-1}},1/\sqrt{\alpha_1})$. It contains Proposition~\ref{prop:dist} below: for the matrix $A$ in the proof of that proposition both traces are at most $\sum c_i$, so $\kappa=\sqrt q$ satisfies $\kappa+\kappa^{-1}\le2+\sum(c_i-1)$. By the reduction to one-dimensional ranges that we also use, and by the polygon inequalities, the upper bound for complex multipliers in Theorem~\ref{thm:mult}(a) and the bounds in Corollary~\ref{cor:auer}(a), (b) follow. We do not claim these upper bounds as new.
+\item According to \cite[Section 2.1]{bggrsw}, Smith \cite{smith} proved $n-2+\kappa+1/\kappa\le\kappa_F$ for the condition numbers $\kappa$ and $\kappa_F$ of a matrix $X$ of eigenvectors in the operator norm and in the Frobenius norm. This is \eqref{eq:fied} for $A=X^*X$. We could not obtain the text of \cite{smith} and have not read it; we do not know whether it contains more that is relevant here. We claim no novelty for upper bounds for the condition number of a matrix of eigenvectors.
+\item Fiedler and Pt\'ak \cite{fp}: necessary conditions, sufficient conditions, and a characterization for two blocks, for the diagonal blocks of a positive definite block matrix and of its inverse. Their conditions concern sums over all eigenvalues of products of blocks; the norms $\norm{P_i}$ correspond to the largest eigenvalues.
+\item Bai, Demmel and McKenney \cite[Bounds 8 and 9]{lawn} (a technical report) quote $\max_i\norm{P_i}\le\kappa(V)\le k\max_i\norm{P_i}$ for block diagonalizing similarities $V=[V_1,\dots,V_k]$ such that the columns of $V_i$ are an orthonormal basis of the range of $P_i$. This is easy to check: $P_i=VE_iV^{-1}$ with a coordinate projection $E_i$ gives the first inequality, and $\norm V\le\sqrt k$ and $\norm{V^{-1}x}^2=\sum_i\norm{P_ix}^2$ give the second.
+\item $\norm{1-P}=\norm P$ for idempotents $P\ne0,1$ is old, see \cite{szyld} (abstract seen); a proof is given in Lemma~\ref{lem:compl}. The norm of the involution $2P-1$ as a trigonometric function of the angle between the range and the kernel of $P$ is in \cite{buckholtz} (abstract seen); Lemma~\ref{lem:refl}, which we prove, is a form of this.
+\item Randrianantoanina, Wojciechowski and Zatitskii \cite{rwz} and Tselishchev \cite{tsel}: the qualitative theory of almost Auerbach bases, as described above. For the convergence theorem see also Bari's theorem as quoted in \cite{lunmal}; the quantity $\tr(A+A^{-1}-2)$ in the proof of Proposition~\ref{prop:dist} is the sum of the squared distances between the vectors $v_i$ and their biorthogonal vectors.
+\end{itemize}
+\emph{Not found} in the literature that we searched: Theorem~\ref{thm:range}, the sharpness statements in Theorem~\ref{thm:mult} and Corollaries~\ref{cor:uni} and \ref{cor:auer}, the bound for real multipliers (the upper bound is a short consequence of Corollary~\ref{cor:sum} and Lemma~\ref{lem:refl}) and the different answers for real and complex multipliers, and the best constant in \eqref{eq:T}. ``Not found'' does not mean that a statement is new.
+
+\emph{How the sources were read.} The papers \cite{fiedler64,fp,rwz,tsel} were read by automatic text extraction, in which some formulas of the two scanned papers \cite{fiedler64,fp} were damaged; the polygon inequalities of \cite{fiedler64} are restated in the introduction of \cite{fp}. Of \cite{fiedler05,lawn,bggrsw,lunmal} only the passages cited were read. For \cite{rwz,tsel,bggrsw,lunmal} the arXiv versions were read, not the published ones. Of \cite{szyld,buckholtz} only abstracts or excerpts were seen. The paper \cite{smith} and Bari's original work were not read. No proof in this paper uses a statement that is only quoted from the literature.
+
+\section{Upper bounds}
+Inner products are linear in the first argument. The following lemma is the heart of the matter.
+
+\begin{lemma}\label{lem:key}
+Let $P\ne0$ be an idempotent, let $s\ge0$, $r=\sqrt{s^2+2s}$, and let $e,n$ be unit vectors with $e\perp n$, $Pe\perp n$ and $Pn=-r\,Pe$. Then $\norm P\ge1+s\re\ip{Pe}e$.
+\end{lemma}
+\begin{proof}
+Since $P\neq0$ and $P=P^2$, $\norm P\ge1$. Let $z=Pe$, $p=\re\ip ze$ and $K=1+ps$. If $z=0$ or $K\le0$, nothing is left to prove. Otherwise put $Y=\norm z^2(s^2+s)$ and
+\[ x=K z-s\norm z^2\,e-r\norm z^2\,n . \]
+Then $Px=(K-s\norm z^2+r^2\norm z^2)z=(K+Y)z$. The orthogonality relations give
+\[ \norm x^2=\norm z^2\bigl(K^2+(s^2+r^2)\norm z^2-2Ksp\bigr)=\norm z^2\bigl(1-p^2s^2+2Y\bigr), \]
+because $K^2-2Ksp=(1+ps)(1-ps)$ and $s^2+r^2=2(s^2+s)$. So $(K+Y)^2\le\norm P^2(1-p^2s^2+2Y)$. On the other hand
+\begin{equation}\label{eq:square} (K+Y)^2-K^2\bigl(1-p^2s^2+2Y\bigr)=(Kps-Y)^2\ge0, \end{equation}
+as one checks with $K=1+ps$. Since $K+Y>0$, the number $1-p^2s^2+2Y$ is positive, and $K\le\norm P$ follows.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pair}]
+Let $R=P+Q$, an idempotent, and let $U=\ker(1-R)$ be its range, a closed subspace. Let $x\in H$, $u=Rx\in U$ and $w=x-u$. Then $Pw=Qw=0$. Let $g$ be the orthogonal projection of $w$ to $U$ and $n_0=w-g\perp U$. Then
+\[ \norm x^2=\norm{u+g}^2+\norm{n_0}^2 . \]
+If $g=0$, then $\norm u\le\norm x$. If $n_0=0$, then $w\in U$, so $w=Rw=0$ and $g=0$. Now let $g\ne0\ne n_0$, and put
+\[ e=\frac g{\norm g},\quad n=\frac{n_0}{\norm{n_0}},\quad r=\frac{\norm g}{\norm{n_0}},\quad s=\sqrt{1+r^2}-1\ge0 . \]
+Then $r^2=s^2+2s$. Since $0=Pw=Pg+Pn_0$, we have $Pn=-rPe$, and in the same way $Qn=-rQe$. The vectors $e$, $Pe$ and $Qe$ lie in $U$, so they are orthogonal to $n$. By Lemma~\ref{lem:key} and $Pe+Qe=Re=e$,
+\[ \norm P+\norm Q\ge2+s\re\ip{Pe+Qe}e=2+s . \]
+Finally $\norm u\le\norm{u+g}+r\norm{n_0}$, and by the Cauchy--Schwarz inequality
+\[ \norm u^2\le(1+r^2)\bigl(\norm{u+g}^2+\norm{n_0}^2\bigr)=(1+s)^2\norm x^2 . \]
+In all cases $\norm{Rx}\le(\norm P+\norm Q-1)\norm x$, since $\norm P,\norm Q\geq1$.
+\end{proof}
+
+\begin{lemma}[known, cf.\ \cite{szyld}]\label{lem:compl}
+If $P$ is an idempotent and $P\ne0,1$, then $\norm{1-P}=\norm P$.
+\end{lemma}
+\begin{proof}
+By symmetry $\norm P\le\norm{1-P}$ is enough. Let $u=Px$ and $w=x-u$. If $w=0$, then $\norm u=\norm x\le\norm{1-P}\norm x$, because $1-P$ is a nonzero idempotent. If $u=0$, there is nothing to show. Otherwise let $a=\norm w/\norm u$ and $y=au+a^{-1}w$. Then $\norm y=\norm x$ and $(1-P)y=a^{-1}w$ has the norm $\norm u$. So $\norm{Px}\le\norm{1-P}\norm x$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:sum}]
+The bound $1+t(S)$ follows from Theorem~\ref{thm:pair} by induction on $\abs S$, because sums of different $P_i$ are nonzero idempotents and sums over disjoint sets annihilate each other. Since $P_{S^c}=1-P_S$, Lemma~\ref{lem:compl} gives $\norm{P_S}=\norm{P_{S^c}}\le1+t(S^c)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:range}, necessity]
+Let $\norm{P_S}=1+s$. The first condition in \eqref{eq:adm} is Corollary~\ref{cor:sum}. Let $i\in S$. If $S=\{i\}$, then $s=t_i$. Otherwise $1-P_i=P_{S^c}+P_{S\setminus\{i\}}$, and Lemma~\ref{lem:compl}, Theorem~\ref{thm:pair} and Corollary~\ref{cor:sum} give
+\[ 1+t_i=\norm{1-P_i}\le\norm{P_{S^c}}+\norm{P_{S\setminus\{i\}}}-1\le(1+s)+(1+t(S\setminus\{i\}))-1 . \]
+For $i\in S^c$ exchange $S$ and $S^c$.
+\end{proof}
+
+\begin{lemma}\label{lem:refl}
+If $P\ne0$ is an idempotent, then $\norm{2P-1}\le\rho(\norm P-1)$.
+\end{lemma}
+\begin{proof}
+Let $M=\norm P$ and $q=\sqrt{M^2-1}$, so $\rho(M-1)=M+q=(M-q)^{-1}$. Let $x\in H$, $u=Px$, $w=x-u$ and $c=\re\ip uw$. For real $l$ we have $P(u+lw)=u$, hence $\norm u^2\le M^2(\norm u^2+2lc+l^2\norm w^2)$. If $w\ne0$, the choice $l=-c/\norm w^2$ gives $M^2c^2\le q^2\norm u^2\norm w^2$, which is also true for $w=0$. So $-2Mc\le2q\norm u\norm w\le q(\norm u^2+\norm w^2)$, and this is the same as
+\[ (M-q)\bigl(\norm u^2+\norm w^2-2c\bigr)\le(M+q)\bigl(\norm u^2+\norm w^2+2c\bigr) . \]
+Hence $\norm{(2P-1)x}^2=\norm{u-w}^2\le(M+q)^2\norm{u+w}^2=(M+q)^2\norm x^2$.
+\end{proof}
+
+\begin{proposition}\label{prop:dist}
+Let $v_1,\dots,v_k$ be vectors in a Hilbert space and $c_1,\dots,c_k\ge1$ with
+\begin{equation}\label{eq:hyp} \norm{v_j}^2=c_j,\qquad \abs{a_j}^2\le c_j\Bigl\Vert\sum_ia_iv_i\Bigr\Vert^2\quad\text{for all scalars }a_1,\dots,a_k\text{ and all }j . \end{equation}
+Then for all $a,b\in\R^k$ (real Hilbert space) or $a,b\in\C^k$ (complex Hilbert space), with the Euclidean norm,
+\[ \Bigl\Vert\sum a_iv_i\Bigr\Vert\norm b\le\rho\Bigl(\tfrac12\sum(c_i-1)\Bigr)\Bigl\Vert\sum b_iv_i\Bigr\Vert\norm a . \]
+\end{proposition}
+\begin{proof}
+The hypothesis implies that the $v_i$ are linearly independent. Let $A$ be the positive definite matrix with $a^*Aa=\norm{\sum a_iv_i}^2$. Then $A_{jj}=c_j$. For $a=A^{-1}\delta_j$, where $\delta_j$ is a standard basis vector, \eqref{eq:hyp} reads $(A^{-1})_{jj}^2\le c_j(A^{-1})_{jj}$, so $(A^{-1})_{jj}\le c_j$. Let $\alpha^2\ge\beta^2$ be the largest and the smallest eigenvalue of $A$, with $\alpha,\beta>0$. If $\alpha>\beta$, then, because $x+x^{-1}-2\ge0$ for $x>0$,
+\[ 2\sum(c_j-1)\ge\tr(A+A^{-1}-2)\ge\Bigl(\alpha^2+\frac1{\beta^2}\Bigr)+\Bigl(\beta^2+\frac1{\alpha^2}\Bigr)-4\ge2\Bigl(\frac\alpha\beta+\frac\beta\alpha\Bigr)-4 . \]
+So $\kappa=\alpha/\beta$ satisfies $\kappa+\kappa^{-1}\le2+\sum(c_j-1)$, and $\kappa\le\rho(\frac12\sum(c_j-1))$ by \eqref{eq:rho}. This is trivial for $\alpha=\beta$. Now $\norm{\sum a_iv_i}\le\alpha\norm a$ and $\norm{\sum b_iv_i}\ge\beta\norm b$.
+\end{proof}
+
+\begin{proof}[Proof of the upper bounds in Theorem~\ref{thm:mult}]
+(a) Let $\norm{P_i}=c_i=1+t_i'$ with $t_i'\le t_i$. For $x\in H$ choose vectors $z_i\ne0$ in the range of $P_i$, with $z_i=P_ix$ if this is not zero, and put $v_i=\sqrt{c_i}\,z_i/\norm{z_i}$. Then $\norm{v_i}^2=c_i$. The operator $P_j$ maps $\sum a_iv_i$ to $a_jv_j$, so $\abs{a_j}^2c_j\le c_j^2\norm{\sum a_iv_i}^2$, and \eqref{eq:hyp} holds. We have $x=\sum\mu_iv_i$ with $\mu_i=\norm{P_ix}/\sqrt{c_i}$ and $\sum\lambda_iP_ix=\sum\lambda_i\mu_iv_i$. The vector $(\lambda_i\mu_i)$ is not longer than $(\mu_i)$, so Proposition~\ref{prop:dist} gives $\norm{\sum\lambda_iP_ix}\le\rho(\frac12\sum t_i')\norm x$. Clearly $\frac12\sum t_i'\le\frac12\sum t_i$. By Corollary~\ref{cor:sum}, $t_j'\le\sum_{i\ne j}t_i'$ for each $j$, so also $\frac12\sum t_i'\le\sum_{i\ne j}t_i'\le\sum_{i\ne j}t_i$. Hence $\frac12\sum t_i'\le\mC(t)$, and $\rho$ is increasing.
+
+(b) The norm is a convex function of $(\lambda_i)\in[-1,1]^k$, so it is enough to consider signs. Let $S=\{i:\lambda_i=1\}$. Then $\sum\lambda_iP_i=2P_S-1$. If $S$ is empty or everything, the norm is $1$. Otherwise Lemma~\ref{lem:refl} and Corollary~\ref{cor:sum} give the bound $\rho(\min\{t(S),t(S^c)\})$.
+\end{proof}
+
+\section{Constructions}
+\begin{lemma}\label{lem:block}
+Let $\tau_1,\dots,\tau_k\ge0$ and let $\zeta_1,\dots,\zeta_k$ be scalars with $\abs{\zeta_i}=1$ and $\sum\tau_i\zeta_i=0$. Then there are bases $x_1,\dots,x_k$ and $y_1,\dots,y_k$ of $\R^k$ (for real $\zeta_i$) or $\C^k$ with $\ip{x_i}{y_j}=\delta_{ij}$ and $\norm{x_i}^2=\norm{y_i}^2=1+\tau_i$, such that the system $P_iz=\ip z{y_i}x_i$ satisfies
+\[ \norm{P_i}=1+\tau_i,\qquad \Bigl\Vert\sum\overline{\zeta_i}P_i\Bigr\Vert=\rho\bigl(\tfrac12\sum\tau_i\bigr) . \]
+If $\zeta_i=1$ for $i\in S$ and $\zeta_i=-1$ for $i\in S^c$, where $S$ is a nonempty proper subset, then $\norm{P_S}=1+\sum_{i\in S}\tau_i$.
+\end{lemma}
+\begin{proof}
+Let $T=\sum\tau_i$. For $T=0$ take the standard basis. Let $T>0$, $R=\rho(\frac T2)$, and
+\[ v=(\sqrt{\tau_i/T})_i,\qquad w=(\sqrt{\tau_i/T}\,\zeta_i)_i . \]
+These are orthogonal unit vectors. Let $B$ be the positive definite matrix with $Bv=\sqrt R\,v$, $Bw=w/\sqrt R$ and $B=1$ on the orthogonal complement of $v$ and $w$. Put $x_i=B\delta_i$ and $y_i=B^{-1}\delta_i$. Then $\ip{x_i}{y_j}=\delta_{ij}$. The matrices $B^2$ and $B^{-2}$ have the eigenvalues $R,R^{-1}$ on $v,w$ in one or the other order, and $\abs{v_i}^2=\abs{w_i}^2=\tau_i/T$, so by \eqref{eq:rho}
+\[ \norm{x_i}^2=\norm{y_i}^2=1+\frac{\tau_i}T\Bigl(R+\frac1R-2\Bigr)=1+\tau_i . \]
+Moreover $\norm{P_i}=\norm{x_i}\norm{y_i}$. We have $\sum\overline{\zeta_i}P_i=BDB^{-1}$ with $D=\operatorname{diag}(\overline{\zeta_i})$, and $Dw=v$. So this operator maps $w$ to $BD\sqrt R\,w=\sqrt R\,Bv=Rv$ and has at least the norm $R$. By Theorem~\ref{thm:mult}(a), whose upper bound is proved, or for real scalars by the same argument, it has the norm $R$. In the last case $\tau(S)=\tau(S^c)=\frac T2$ and $\rho(\frac T2)=\norm{2P_S-1}\le\rho(\norm{P_S}-1)$ by Lemma~\ref{lem:refl}. Since $\rho$ is strictly increasing, $\norm{P_S}\ge1+\frac T2$, and Corollary~\ref{cor:sum} gives the other inequality.
+\end{proof}
+
+\begin{lemma}\label{lem:poly}
+Let $\tau_1,\dots,\tau_k,r\ge0$ with $r\le\sum\tau_i$ and $\tau_j\le r+\sum_{i\ne j}\tau_i$ for all $j$. Then there are complex numbers $\zeta_i$ with $\abs{\zeta_i}=1$ and $\sum\tau_i\zeta_i=r$.
+\end{lemma}
+\begin{proof}
+For $k=0$ we have $r=0$. In the induction step let $\sigma=\sum_{i<k}\tau_i$ and $q=\min\{\tau_k+r,\sigma\}$. The numbers $\tau_1,\dots,\tau_{k-1},q$ satisfy the hypotheses: $q\le\sigma$, and for $j<k$ both $\tau_j-(\sigma-\tau_j)\le\tau_k+r$ (by hypothesis) and $\tau_j-(\sigma-\tau_j)\le\sigma$. So $\sum_{i<k}\tau_i\zeta_i'=q$ for some $\zeta_i'$ of modulus one. The numbers $\tau_k,q,r$ satisfy the triangle inequalities: $q\le\tau_k+r$, and $\abs{\tau_k-r}$ is at most $\tau_k+r$ and at most $\sigma$. Hence there are $u,u'$ of modulus one with $\tau_ku+qu'=r$. Take $\zeta_k=u$ and $\zeta_i=u'\zeta_i'$ for $i<k$.
+\end{proof}
+
+\begin{proof}[Proof of the sharpness in Theorem~\ref{thm:mult}]
+(a) If the polygon inequalities hold, let $\tau=t$. Otherwise there is a $j$ with $t_j>\sum_{i\ne j}t_i$; let $\tau_j=\sum_{i\ne j}t_i$ and $\tau_i=t_i$ for $i\ne j$. In both cases $\tau$ satisfies the polygon inequalities, $\tau_i\le t_i$ and $\frac12\sum\tau_i=\mC(t)$. Lemma~\ref{lem:poly} with $r=0$ gives numbers $\zeta_i$, and Lemma~\ref{lem:block} gives the system.
+
+(b) If $k\geq2$ there is a nonempty proper $S$ with $\min\{t(S),t(S^c)\}=\mR(t)=:m$. Choose $0\le\tau_i\le t_i$ with $\tau(S)=\tau(S^c)=m$ and use Lemma~\ref{lem:block} with signs.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:range}, sufficiency]
+If $P_i^{(1)},\dots,P_i^{(N)}$ are systems on $H_1,\dots,H_N$, then the orthogonal sums $P_i=\bigoplus_bP_i^{(b)}$ form a system, and $\norm{P_i}=\max_b\norm{P_i^{(b)}}$, $\norm{P_S}=\max_b\norm{P_S^{(b)}}$. We use $k+1$ systems on $\R^k$ or $\C^k$, all of them with $\norm{P_i}\le1+t_i$ and $\norm{P_S}\le1+s$. The first one has $\norm{P_S}=1+s$, and for each $j$ there is one with $\norm{P_j}=1+t_j$.
+
+\emph{The first system.} By $s\le\min\{t(S),t(S^c)\}$ there are $0\le\tau_i\le t_i$ with $\tau(S)=\tau(S^c)=s$. Use Lemma~\ref{lem:block} with signs.
+
+\emph{The system for $j$.} By Lemma~\ref{lem:compl} we may exchange $S$ and $S^c$, so let $j\in S$. Let $x=\max\{0,t_j-t(S\setminus\{j\})\}$. By \eqref{eq:adm} we have $x\le s\le t(S^c)$ and $0\le t_j-x\le t(S\setminus\{j\})$. So there are $0\le\tau_i\le t_i$ with $\tau_j=t_j$, $\tau(S^c)=x$ and $\tau(S\setminus\{j\})=t_j-x$. Then $\tau_j=\sum_{i\ne j}\tau_i$, and Lemma~\ref{lem:block} with $\zeta_j=1$ and $\zeta_i=-1$ for $i\ne j$ gives a system with $\norm{P_i}=1+\tau_i$. By Corollary~\ref{cor:sum}, $\norm{P_S}\le1+\tau(S^c)=1+x\le1+s$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:uni}]
+Take $t_i=c-1$. Then $\min\{t(S),t(S^c)\}=\min\{\abs S,k-\abs S\}(c-1)$, so $\mR(t)=\floor{\frac k2}(c-1)$, and $\mC(t)=\frac k2(c-1)$ because $k\ge2$. For $\abs S=\floor{\frac k2}$ the system in the proof of Theorem~\ref{thm:mult}(b) has $\norm{P_S}=1+\floor{\frac k2}(c-1)$ by Lemma~\ref{lem:block}.
+\end{proof}
+
+\section{Proof of Corollary~\ref{cor:auer}}
+The vectors $v_i$, $i\in J$, satisfy \eqref{eq:hyp} with $c_i=\norm{x_i}\norm{y_i}$: we have $\norm{v_i}^2=c_i$, and for $f=\sum_Ja_iv_i$ and $j\in J$
+\[ \abs{a_j}\,\frac{\sqrt{c_j}}{\norm{x_j}}=\abs{\ip f{y_j}}\le\norm{y_j}\norm f,\qquad\text{so}\qquad\abs{a_j}^2\le\frac{\norm{x_j}^2\norm{y_j}^2}{c_j}\norm f^2=c_j\norm f^2 . \]
+Since $\sum_J(c_i-1)\le\varepsilon(J)$, Proposition~\ref{prop:dist} gives (a). For (b) write $x_i=g_i^{-1}v_i$ with $g_i>0$ and apply (a) to the coefficients $\lambda_ia_ig_i^{-1}$ and $a_ig_i^{-1}$.
+
+(c) The operators $P_iz=\ip z{y_i}x_i$ are nonzero mutually annihilating idempotents on $H$ with $\norm{P_i}=\norm{x_i}\norm{y_i}$. Let $f=\sum_Ja_ix_i$. We may assume that $S$ and $S'=J\setminus S$ are not empty. We have $\sum_Sa_ix_i=P_Sf=(1-P_{S'})f$ and $\sum_Sa_ix_i-\sum_{S'}a_ix_i=(2P_S-1)f=-(2P_{S'}-1)f$. By Corollary~\ref{cor:sum} and Lemma~\ref{lem:compl}, $P_S$ and $1-P_S$ have norm at most $1+\varepsilon(S)$ (or $1-P_S=0$), and $\norm{2P_S-1}\le\rho(\varepsilon(S))$ by Lemma~\ref{lem:refl}. The same holds for $S'$.
+
+(d) This is Lemma~\ref{lem:block} with $\tau_i=\varepsilon_i$ and the $\zeta_i$ of Lemma~\ref{lem:poly} for $r=0$. The proof of Lemma~\ref{lem:block} shows that equality occurs at the vector $w=\sum\ip w{y_i}x_i$. \qed
+
+\section{Further remarks}
+\subsection{All partial sums at once}\label{sec:all}
+Theorem~\ref{thm:range} prescribes one partial sum in addition to the $\norm{P_i}$. Let $\varphi(S)=\norm{P_S}-1$ for all nonempty proper subsets $S$. By Lemma~\ref{lem:compl} and Theorem~\ref{thm:pair},
+\begin{equation}\label{eq:sub} \varphi(S)=\varphi(S^c)\ge0,\qquad\varphi(S\cup S')\le\varphi(S)+\varphi(S')\quad(S\cap S'=\emptyset,\ S\cup S'\ne\{1,\dots,k\}). \end{equation}
+For $k\le3$ every function with \eqref{eq:sub} occurs, because then each nonempty proper subset or its complement is a singleton, and \eqref{eq:sub} reduces to the polygon inequalities. For $k=4$ this is no longer true.
+
+\begin{proposition}\label{prop:four}
+If $k=4$ and $\norm{P_1+P_3}=\norm{P_1+P_4}=1$, then $\norm{P_1}=1$.
+\end{proposition}
+\begin{proof}
+An idempotent $E$ with $\norm E\le1$ has orthogonal range and kernel: if $Eu=u$ and $Ew=0$, then $\norm u\le\norm{u+\mu w}$ for all scalars $\mu$, so $u\perp w$. Let $u$ be in the range of $P_1$ and $P_1w=0$. Then $w=(P_2w+P_4w)+P_3w$. The vector $u$ is in the ranges of $P_1+P_3$ and $P_1+P_4$; the first summand is in the kernel of $P_1+P_3$ and the second in the kernel of $P_1+P_4$. So $u\perp w$, and $\norm{P_1x}\le\norm x$ for all $x$.
+\end{proof}
+
+The function with $\varphi(\{i\})=1$ for all $i$, $\varphi(\{1,2\})=\varphi(\{3,4\})=2$ and $\varphi=0$ on the other sets with two elements satisfies \eqref{eq:sub}, but it does not occur.
+
+\begin{question}
+Which functions $\varphi$ occur for $k\ge4$?
+\end{question}
+
+\subsection{Other norms}\label{sec:banach}
+Theorem~\ref{thm:pair} fails in Banach spaces. On $\R^3$ take the norm $N(a,b,c)=\max\{\abs a,\abs b,\abs c,\abs{a+b+c}\}$ and the coordinate projections $P(a,b,c)=(a,0,0)$, $Q(a,b,c)=(0,b,0)$. Both have norm $1$. But $N(1,1,-1)=1$ and $N(1,1,0)=2$, so $\norm{P+Q}\ge2$.
+
+\subsection{Checks and formalization}\label{sec:lean}
+The identity \eqref{eq:square} was checked with a computer algebra system. The upper bounds were tested on $6000$ random systems with $k\le5$, and the constructions of Lemma~\ref{lem:block} and Theorem~\ref{thm:range} on several hundred random parameters each; no violation was found. These tests are not used in the proofs.
+
+The file \texttt{IdempotentSums.lean} (Lean~4 with Mathlib) contains Theorems~\ref{thm:pair}, \ref{thm:range} and \ref{thm:mult}, Corollaries~\ref{cor:sum}, \ref{cor:uni} and \ref{cor:auer}, all lemmas and propositions, and the example of Section~\ref{sec:banach}. All of this concerns finite systems, and finite subsets $J$ in Corollary~\ref{cor:auer}. The proof of Proposition~\ref{prop:dist} is different there: it uses two extremal vectors instead of all eigenvalues. It compiled without errors and without \texttt{sorry}, with the axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound} only, under Lean 4.37.0-rc2 with Mathlib v4.37.0-rc2 where this paper was written. It was also run by the user on their own computer with Lean~4 and Mathlib (toolchain \texttt{leanprover/lean4:v4.37.0-rc2}), and it passed. The application to infinite sequences stated in the abstract is \emph{not} formalized, that is, the passage from finite $J$ to the operator $T$ in \eqref{eq:T} and the optimality of its constant. Also not formalized are the derivations from Fiedler's and Bari's theorems in Sections~\ref{sec:auer} and \ref{sec:known}, the remarks on $k\le3$ and on the function $\varphi$ in Section~\ref{sec:all}, and the statements quoted from the literature.
+
+
+\begin{thebibliography}{99}
+\bibitem{lawn} Z. Bai, J. Demmel, A. McKenney, \emph{On the conditioning of the nonsymmetric eigenproblem: theory and software}, LAPACK Working Note 13 (technical report), \url{https://netlib.org/lapack/lawnspdf/lawn13.pdf}.
+\bibitem{bggrsw} K. Bickel, P. Gorkin, A. Greenbaum, T. Ransford, F. Schwenninger, E. Wegert, \emph{Crouzeix's conjecture and related problems}, Comput. Methods Funct. Theory \textbf{20} (2020), 701--728; arXiv:2006.04901.
+\bibitem{buckholtz} D. Buckholtz, \emph{Hilbert space idempotents and involutions}, Proc. Amer. Math. Soc. \textbf{128} (2000), 1415--1418.
+\bibitem{fiedler64} M. Fiedler, \emph{Relations between the diagonal elements of two mutually inverse positive definite matrices}, Czechoslovak Math. J. \textbf{14} (89) (1964), 39--51. DOI 10.21136/CMJ.1964.100600.
+\bibitem{fiedler05} M. Fiedler, \emph{Matrices and graphs in Euclidean geometry}, Electron. J. Linear Algebra \textbf{14} (2005), 51--58.
+\bibitem{fp} M. Fiedler, V. Pt\'ak, \emph{Diagonal blocks of two mutually inverse positive definite block matrices}, Czechoslovak Math. J. \textbf{47} (122) (1997), 127--134.
+\bibitem{lunmal} A. A. Lunyov, \emph{Criterion of Bari basis property for $2\times2$ Dirac-type operators with strictly regular boundary conditions}, Math. Nachr. \textbf{296} (2023), 4125--4151; arXiv:2202.11148.
+\bibitem{rwz} B. Randrianantoanina, M. Wojciechowski, P. Zatitskii, \emph{On the relations between Auerbach or almost Auerbach Markushevich systems and Schauder bases}, J. Funct. Anal. \textbf{287} (2024), Paper No. 110590; arXiv:2401.00612v3.
+\bibitem{smith} R. A. Smith, \emph{The condition numbers of the matrix eigenvalue problem}, Numer. Math. \textbf{10} (1967), 232--240. DOI 10.1007/BF02162166.
+\bibitem{szyld} D. B. Szyld, \emph{The many proofs of an identity on the norm of oblique projections}, Numer. Algorithms \textbf{42} (2006), 309--323. DOI 10.1007/s11075-006-9046-2.
+\bibitem{tsel} A. Tselishchev, \emph{Almost Auerbach, Markushevich and Schauder bases in Hilbert and Banach spaces}, J. Funct. Anal. \textbf{289} (2025), Paper No. 110895; arXiv:2406.16467.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,25 @@
+Norms of sums of mutually annihilating idempotents in Hilbert space, and almost Auerbach systems   (2026-12-31, revised 2027-01-02)
+idempotents.tex        paper (xelatex, amsart)
+IdempotentSums.lean    formalization, Lean 4 + Mathlib (v4.37.0-rc2):  lake env lean IdempotentSums.lean
+lean.out               output of the run where the paper was written (axioms)
+check.py / check.out   random tests of the bounds and of the constructions (evidence only): python3 check.py SEED (seeds 1, 2)
+
+Lean status: run by the user on their own computer and passed (Lean 4 and Mathlib, v4.37.0-rc2; reported 2027-01-02). No sorry.
+  All theorems of the paper are verified for finite systems; the application to infinite sequences stated in the abstract is not.
+  Covers: the theorems, corollaries, lemmas and propositions for finite systems. NOT covered: the passage from finite systems to
+  the operator T for infinite sequences and the optimality of its constant, the derivations from Fiedler's and Bari's theorems, the
+  remarks in Section 5.1, statements quoted from the literature.
+
+Known: the bound |P+Q| <= |P|+|Q|-1 (norms) and the upper bound for complex multipliers follow from Fiedler 1964; not claimed as new.
+
+Originals not read (this may affect novelty):
+  - R. A. Smith, The condition numbers of the matrix eigenvalue problem, Numer. Math. 10 (1967), 232-240, doi:10.1007/BF02162166.
+    To check: bounds for spectral projections of a set of eigenvalues, real or complex multipliers, examples with equality.
+  - Bari's theorem was seen only as quoted by Lunyov (arXiv:2202.11148).
+  - Only abstracts or excerpts: Szyld 2006, Buckholtz 2000. The scans of Fiedler 1964 and Fiedler-Ptak 1997 have damaged formulas.
+  - Of Fiedler 2005, LAPACK Working Note 13, Bickel et al. 2020 and Lunyov 2023 only the passages cited were read.
+  No proof in the paper uses a statement that is only quoted from the literature.
+
+Changed 2027-01-02: Lean status; what follows from Fiedler 1964 is said more clearly and derived in Section 1.5; publication data of
+  four references added; the paper says how each source was read. No theorem and no proof was changed. check.py was run again
+  (seeds 1, 2): no violation.
